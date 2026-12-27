@@ -173,7 +173,7 @@ local Style = {
     Ambient = Color3.fromHex("929292"),
     LightColor = Color3.fromHex("F0F0F0"),
     LightDirection = Vector3.new(-1, -1, -0.6),
-    Radius = 3,
+    Radius = 8,
     Stroke = 1,
     Small = 14,
     Caption = 15,
@@ -185,16 +185,16 @@ local Style = {
     Normal = 0.15,
     Slow = 0.18,
     Palette = {
-        BackgroundColor = Color3.fromHex("0A0A0A"),
-        SidebarColor = Color3.fromHex("0E0E0E"),
-        MainColor = Color3.fromHex("141414"),
-        HoverColor = Color3.fromHex("1C1C1C"),
-        SelectedColor = Color3.fromHex("242424"),
-        OutlineColor = Color3.fromHex("262626"),
-        AccentColor = Color3.fromHex("D4D4D4"),
-        FontColor = Color3.fromHex("F0F0F0"),
-        SecondaryColor = Color3.fromHex("929292"),
-        DisabledColor = Color3.fromHex("525252"),
+        BackgroundColor = Color3.fromHex("101010"),
+        SidebarColor = Color3.fromHex("151515"),
+        MainColor = Color3.fromHex("1B1B1B"),
+        HoverColor = Color3.fromHex("252525"),
+        SelectedColor = Color3.fromHex("2B2B2B"),
+        OutlineColor = Color3.fromHex("303030"),
+        AccentColor = Color3.fromHex("E5E5E5"),
+        FontColor = Color3.fromHex("F5F5F5"),
+        SecondaryColor = Color3.fromHex("858585"),
+        DisabledColor = Color3.fromHex("5B5B5B"),
         OnAccentColor = Color3.fromHex("0A0A0A"),
         Mono = Font.fromEnum(Enum.Font.RobotoMono),
         Font = Font.fromEnum(Enum.Font.BuilderSans),
@@ -270,19 +270,19 @@ local Library = {
     TabSwipeOffset = Style.Travel,
     TabSwipeFrom = "bottom",
 
-    WindowAnimationInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    WindowAnimationInfo = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
     DropdownTransitionInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     KeyPickerTransitionInfo = TweenInfo.new(Style.Normal, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     ColorPickerTransitionInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 
-    GroupboxTweenInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    GroupboxTweenInfo = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
     RotatingChevronTweenInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 
     Animations = {
         Enabled = true,
         ToggleWindow = true,
         TabSwitch = true,
-        Groupbox = false,
+        Groupbox = true,
         Dropdown = true,
         KeyPicker = false,
         ColorPicker = false,
@@ -406,7 +406,7 @@ local Templates = {
     --// Library \\--
     Window = {
         Title = "Basalt",
-        CornerMarks = true,
+        CornerMarks = false,
         ShowLogo = true,
         ActiveMarker = true,
         Subtitle = "",
@@ -414,7 +414,7 @@ local Templates = {
         Footer = "No Footer",
 
         Position = UDim2.fromOffset(6, 6),
-        Size = UDim2.fromOffset(720, 600),
+        Size = UDim2.fromOffset(560, 560),
         IconSize = UDim2.fromOffset(30, 30),
 
         AutoShow = true,
@@ -433,7 +433,7 @@ local Templates = {
 
         CornerRadius = Style.Radius,
         NotifySide = "Right",
-        ShowCustomCursor = true,
+        ShowCustomCursor = false,
 
         Font = Style.Body,
         ToggleKeybind = Enum.KeyCode.RightControl,
@@ -465,13 +465,13 @@ local Templates = {
             Enabled = true,
             ToggleWindow = true,
             TabSwitch = true,
-            Groupbox = false,
+            Groupbox = true,
             Dropdown = true,
             KeyPicker = false,
             ColorPicker = false,
         },
 
-        TabTransitionTime = Style.Slow,
+        TabTransitionTime = 0.22,
         TabSwipeOffset = Style.Travel,
         TabSwipeFrom = "bottom",
         TabButtonsStyle = {
@@ -12791,12 +12791,11 @@ function Library:CreateWindow(WindowInfo)
                 Parent = MainFrame,
             })
         )
-        table.insert(
-            Library.Scales,
-            New("UIScale", {
-                Parent = MainFrame,
-            })
-        )
+        local WindowScale = New("UIScale", {
+            Scale = 0.94,
+            Parent = MainFrame,
+        })
+        table.insert(Library.Scales, WindowScale)
         Library:AddOutline(MainFrame)
         Library:MakeLine(MainFrame, {
             Position = UDim2.fromOffset(0, 48),
@@ -16465,6 +16464,10 @@ function Library:CreateWindow(WindowInfo)
             local tween = Motion.create(FadeGroup, Library.WindowAnimationInfo, {
                 GroupTransparency = if Library.Toggled then 0 else 1,
             })
+            local scaleTween = Motion.create(WindowScale, Library.WindowAnimationInfo, {
+                Scale = if Library.Toggled then 1 else 0.92,
+            })
+            scaleTween:Play()
             tween.Completed:Once(function(state)
                 if
                     state == Enum.PlaybackState.Completed
@@ -16486,6 +16489,7 @@ function Library:CreateWindow(WindowInfo)
                 FadeGroup = nil
             end
             MainFrame.Visible = Library.Toggled
+            WindowScale.Scale = if Library.Toggled then 1 else 0.92
         end
 
         if WindowInfo.UnlockMouseWhileOpen then
