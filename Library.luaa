@@ -8773,7 +8773,8 @@ do
         local DisplayLabel = New("TextLabel", {
             FontFace = "Mono",
             BackgroundTransparency = 1,
-            Size = UDim2.fromScale(1, 1),
+            Size = UDim2.new(1, 0, 1, -5),
+            Position = UDim2.fromOffset(0, -2),
             Text = "",
             TextSize = Style.Small,
             ZIndex = Bar.ZIndex + 2,
@@ -8812,8 +8813,8 @@ do
             BackgroundColor3 = "OutlineColor",
             BackgroundTransparency = 0,
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 7, 1, -4),
-            Size = UDim2.new(1, -14, 0, 3),
+            Position = UDim2.new(0, 8, 1, -2),
+            Size = UDim2.new(1, -16, 0, 2),
             ClipsDescendants = true,
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
@@ -8909,7 +8910,7 @@ do
                     DisplayLabel.Text = string.format("%s%s%s", Slider.Prefix, FormatSliderNumber(Slider.Value), Slider.Suffix)
                 else
                     DisplayLabel.Text = string.format(
-                        "%s%s%s     /     %s%s%s",
+                        "%s%s%s  /  %s%s%s",
                         Slider.Prefix,
                         FormatSliderNumber(Slider.Value),
                         Slider.Suffix,
@@ -17874,13 +17875,20 @@ local function InstallBasaltExtras(Window)
         end
 
         Busy = true
-
         local geometry = captureWindowGeometry()
         local buttonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
+        local targetCenter = geometry.AbsoluteCenter
+        local buttonPoint = toParentPoint(MainFrame, buttonCenter)
+        local normalPoint = toParentPoint(MainFrame, targetCenter)
+        local normalSize = LastWindowSize or geometry.Size
+        local compactSize = UDim2.fromOffset(8, 8)
+
+        MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 
         if opening then
             local ok, result = pcall(SetBaseVisibility, true)
             if not ok then
+                restoreWindowGeometry(geometry)
                 Busy = false
                 error(result, 0)
             end
@@ -17890,155 +17898,49 @@ local function InstallBasaltExtras(Window)
                 return
             end
 
-            local startPoint = toParentPoint(MainFrame, buttonCenter)
-            local targetPoint = toParentPoint(MainFrame, geometry.AbsoluteCenter)
-
-            MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-            MainFrame.Position = UDim2.fromOffset(startPoint.X, startPoint.Y)
-            -- Mantem o tamanho original desde o inicio; somente a posicao e animada.
-            -- Reutiliza exatamente o tamanho preservado no fechamento anterior.
-            geometry.Size = LastWindowSize or geometry.Size
-            MainFrame.Size = geometry.Size
+            -- A abertura é exatamente o fechamento ao contrário:
+            -- começa pequeno no botão e recupera o tamanho normal.
+            MainFrame.Size = compactSize
+            MainFrame.Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y)
             MainFrame.Rotation = geometry.Rotation
             MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
 
             local tween = TweenService:Create(
                 MainFrame,
-                OpenTweenInfo,
+                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
                 {
-                    Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
+                    Position = UDim2.fromOffset(normalPoint.X, normalPoint.Y),
+                    Size = normalSize,
                 }
             )
-
             tween:Play()
-            finishAnimation(tween, geometry, false)
-        else
-            -- Dissolve a interface começando pelo canto mais próximo do botão.
-            -- A janela não atravessa nem passa por trás do botão: o conteúdo
-            -- desaparece em sequência, do canto para o restante da biblioteca.
-            local buttonPoint = Button.AbsolutePosition + Button.AbsoluteSize / 2
-            local items = {}
-            local maxDistance = 1
-
-            for _, object in ipairs(MainFrame:GetDescendants()) do
-                if object:IsA("GuiObject") and object.Visible then
-                    local center = object.AbsolutePosition + object.AbsoluteSize / 2
-                    local distance = (center - buttonPoint).Magnitude
-                    maxDistance = math.max(maxDistance, distance)
-
-                    local saved = {
-                        Object = object,
-                        BackgroundTransparency = object.BackgroundTransparency,
-                    }
-
-                    if object:IsA("TextLabel") or object:IsA("TextButton")
-                        or object:IsA("TextBox") then
-                        saved.TextTransparency = object.TextTransparency
-                        saved.TextStrokeTransparency = object.TextStrokeTransparency
-                    end
-
-                    if object:IsA("ImageLabel") or object:IsA("ImageButton") then
-                        saved.ImageTransparency = object.ImageTransparency
-                    end
-
-                    table.insert(items, {Distance = distance, Saved = saved})
-                end
-            end
-
-            local strokes = {}
-            for _, object in ipairs(MainFrame:GetDescendants()) do
-                if object:IsA("UIStroke") then
-                    table.insert(strokes, {
-                        Object = object,
-                        Transparency = object.Transparency,
-                        Distance = ((object.Parent.AbsolutePosition + object.Parent.AbsoluteSize / 2) - buttonPoint).Magnitude,
-                    })
-                end
-            end
-
-            table.sort(items, function(a, b)
-                return a.Distance < b.Distance
-            end)
-            table.sort(strokes, function(a, b)
-                return a.Distance < b.Distance
-            end)
-
-            local dissolveDuration = 0.42
-            local spreadDuration = 0.62
-            local completed = false
-            local function restoreDissolve()
-                for _, item in ipairs(items) do
-                    local saved = item.Saved
-                    local object = saved.Object
-                    if object and object.Parent then
-                        object.BackgroundTransparency = saved.BackgroundTransparency
-                        if saved.TextTransparency ~= nil then
-                            object.TextTransparency = saved.TextTransparency
-                            object.TextStrokeTransparency = saved.TextStrokeTransparency
-                        end
-                        if saved.ImageTransparency ~= nil then
-                            object.ImageTransparency = saved.ImageTransparency
-                        end
-                    end
-                end
-                for _, stroke in ipairs(strokes) do
-                    if stroke.Object and stroke.Object.Parent then
-                        stroke.Object.Transparency = stroke.Transparency
-                    end
-                end
-            end
-
-            for index, item in ipairs(items) do
-                local object = item.Saved.Object
-                if object and object.Parent then
-                    local delayTime = (item.Distance / maxDistance) * spreadDuration
-                    task.delay(delayTime, function()
-                        if completed or not object.Parent then return end
-                        local goals = {BackgroundTransparency = 1}
-                        if item.Saved.TextTransparency ~= nil then
-                            goals.TextTransparency = 1
-                            goals.TextStrokeTransparency = 1
-                        end
-                        if item.Saved.ImageTransparency ~= nil then
-                            goals.ImageTransparency = 1
-                        end
-                        TweenService:Create(
-                            object,
-                            TweenInfo.new(dissolveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-                            goals
-                        ):Play()
-                    end)
-                end
-            end
-
-            for _, stroke in ipairs(strokes) do
-                local object = stroke.Object
-                if object and object.Parent then
-                    local delayTime = (stroke.Distance / maxDistance) * spreadDuration
-                    task.delay(delayTime, function()
-                        if completed or not object.Parent then return end
-                        TweenService:Create(
-                            object,
-                            TweenInfo.new(dissolveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-                            {Transparency = 1}
-                        ):Play()
-                    end)
-                end
-            end
-
-            local backgroundTween = TweenService:Create(
-                MainFrame,
-                TweenInfo.new(dissolveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-                {BackgroundTransparency = 1}
-            )
-            backgroundTween:Play()
-
-            task.delay(spreadDuration + dissolveDuration + 0.06, function()
-                if completed then return end
-                completed = true
+            tween.Completed:Once(function(playbackState)
                 if MainFrame.Parent then
+                    if playbackState == Enum.PlaybackState.Completed then
+                        LastWindowSize = normalSize
+                    end
+                    restoreWindowGeometry(geometry)
+                end
+                Busy = false
+            end)
+        else
+            -- A janela é sugada para o botão reduzindo até o mesmo tamanho
+            -- usado no início da abertura. Não altera a geometria guardada.
+            LastWindowSize = geometry.Size
+            local tween = TweenService:Create(
+                MainFrame,
+                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                {
+                    Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y),
+                    Size = compactSize,
+                }
+            )
+            tween:Play()
+            tween.Completed:Once(function(playbackState)
+                if playbackState == Enum.PlaybackState.Completed and MainFrame.Parent then
                     SetBaseVisibility(false)
-                    restoreDissolve()
+                end
+                if MainFrame.Parent then
                     restoreWindowGeometry(geometry)
                 end
                 Busy = false
