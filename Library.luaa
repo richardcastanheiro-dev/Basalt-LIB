@@ -12904,7 +12904,7 @@ function Library:CreateWindow(WindowInfo)
         })
         Library:MakeDraggable(MainFrame, TopBar, false, true, WindowSnapConfig)
 
-        --// Title \\--
+                --// Title \\--
         TitleHolder = New("Frame", {
             BackgroundTransparency = 1,
             Size = UDim2.new(0, InitialLeftWidth, 1, 0),
@@ -12960,9 +12960,6 @@ function Library:CreateWindow(WindowInfo)
             Parent = TitleHolder,
         })
 
-        -- Garante que a barra de título corte qualquer ícone/texto que passe do limite
-        
-
         RefreshWindowTitleSize = function()
             local IconWidth = 0
             if WindowIcon and WindowIcon.Visible then
@@ -12976,7 +12973,7 @@ function Library:CreateWindow(WindowInfo)
                 else UDim2.new(0, math.min(NaturalWidth, MaxWidth), 1, 0)
         end
         RefreshWindowTitleSize()
-
+        
         --// Top Right Bar \\--
         RightWrapper = New("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
@@ -17823,7 +17820,7 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- BOTÃO FLUTUANTE ÚNICO + ANIMAÇÃO DA JANELA (corrigido)
+-- BOTÃO FLUTUANTE ÚNICO (sem fundo, arrastável, animação só no ícone)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
@@ -17865,15 +17862,6 @@ do
         end
     end
 
-    -- Salva o tamanho/posição originais do MainFrame assim que existir
-    task.defer(function()
-        local main = Library.Window and Library.Window.MainFrame
-        if main and not main._OriginalSize then
-            main._OriginalSize = main.Size
-            main._OriginalPosition = main.Position
-        end
-    end)
-
     local dragStart, startPos, moved = nil, nil, false
 
     FloatingBtn.InputBegan:Connect(function(input)
@@ -17901,46 +17889,9 @@ do
     Library:GiveSignal(UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             if not moved and dragStart then
-                local main = Library.Window and Library.Window.MainFrame
+                if Library.Toggle then Library.Toggle() end
 
-                -- Garante o original no primeiro clique
-                if main and not main._OriginalSize then
-                    main._OriginalSize = main.Size
-                    main._OriginalPosition = main.Position
-                end
-
-                if main then
-                    if Library.Toggled then
-                        -- Fecha: encolhe até o botão
-                        local targetPos = FloatingBtn.AbsolutePosition
-                        local tw = TweenService:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-                            Size = UDim2.fromOffset(0, 0),
-                            Position = UDim2.fromOffset(targetPos.X, targetPos.Y),
-                            BackgroundTransparency = 1,
-                        })
-                        tw:Play()
-                        tw.Completed:Connect(function()
-                            if Library.Toggle then Library.Toggle() end
-                        end)
-                    else
-                        -- Abre: cresce do botão até o tamanho original
-                        if Library.Toggle then Library.Toggle() end
-                        local startPos = FloatingBtn.AbsolutePosition
-                        main.Size = UDim2.fromOffset(0, 0)
-                        main.Position = UDim2.fromOffset(startPos.X, startPos.Y)
-                        main.BackgroundTransparency = 1
-                        main.Visible = true
-                        TweenService:Create(main, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                            Size = main._OriginalSize,
-                            Position = main._OriginalPosition,
-                            BackgroundTransparency = Library.Scheme.GlassTransparency or 0.10,
-                        }):Play()
-                    end
-                else
-                    if Library.Toggle then Library.Toggle() end
-                end
-
-                -- Animação do ícone
+                -- Animação só no ícone
                 local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
                     Size = UDim2.fromScale(0.25, 0.25),
                     Rotation = 180,
