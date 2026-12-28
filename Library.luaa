@@ -17824,18 +17824,18 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- BOTÃO FLUTUANTE GRANDE + ANIMAÇÃO DA JANELA
+-- BOTÃO FLUTUANTE ÚNICO (sem fundo, arrastável, animação)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
 
+    -- Remove qualquer botão flutuante antigo (evita duplicidade)
     for _, child in ipairs(ScreenGui:GetChildren()) do
         if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then
             child:Destroy()
         end
     end
 
-    -- Botão maior (64x64) e sem fundo
     local FloatingBtn = Instance.new("TextButton")
     FloatingBtn.Name = "FloatingToggle"
     FloatingBtn.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -17850,7 +17850,6 @@ do
     FloatingBtn.ClipsDescendants = true
     FloatingBtn.Parent = ScreenGui
 
-    -- Ícone grande (70% do botão)
     local FloatingIcon = Instance.new("TextLabel")
     FloatingIcon.AnchorPoint = Vector2.new(0.5, 0.5)
     FloatingIcon.Position = UDim2.fromScale(0.5, 0.5)
@@ -17895,9 +17894,7 @@ do
     Library:GiveSignal(UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             if not moved and dragStart then
-                -- Animação de abrir/fechar
                 if Library.Toggled then
-                    -- Fecha: janela desliza até o botão + ícone gira/diminui
                     local main = Library.Window and Library.Window.MainFrame
                     if main then
                         local targetPos = FloatingBtn.AbsolutePosition
@@ -17927,7 +17924,6 @@ do
                         t2:Play()
                     end)
                 else
-                    -- Abre: janela cresce a partir do botão + ícone gira/cresce
                     if Library.Toggle then Library.Toggle() end
                     local main = Library.Window and Library.Window.MainFrame
                     if main then
