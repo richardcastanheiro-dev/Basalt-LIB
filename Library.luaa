@@ -8812,8 +8812,8 @@ do
             BackgroundColor3 = "OutlineColor",
             BackgroundTransparency = 0,
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 4, 1, -3),
-            Size = UDim2.new(1, -8, 0, 4),
+            Position = UDim2.new(0, 7, 1, -4),
+            Size = UDim2.new(1, -14, 0, 3),
             ClipsDescendants = true,
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
@@ -17660,8 +17660,13 @@ local function InstallBasaltExtras(Window)
     Button.BorderSizePixel = 0
     Button.AutoButtonColor = false
     Button.Image = ""
-    Button.ZIndex = 800
+    Button.ZIndex = 900
     Button.Parent = ScreenGui
+
+    -- Mantém o botão acima da janela e dos elementos internos durante o efeito.
+    pcall(function()
+        ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+    end)
 
     local Logo = Instance.new("ImageLabel")
     Logo.Name = "BasaltLogo"
@@ -17908,62 +17913,135 @@ local function InstallBasaltExtras(Window)
             tween:Play()
             finishAnimation(tween, geometry, false)
         else
-            -- Fechamento é o caminho inverso da abertura: a janela volta inteira
-            -- para o botão, sem encolher nem mudar de tamanho no percurso.
-            local startCenter = geometry.AbsoluteCenter
-            local startPosition = toParentPoint(MainFrame, startCenter)
+            -- Dissolve a interface começando pelo canto mais próximo do botão.
+            -- A janela não atravessa nem passa por trás do botão: o conteúdo
+            -- desaparece em sequência, do canto para o restante da biblioteca.
+            local buttonPoint = Button.AbsolutePosition + Button.AbsoluteSize / 2
+            local items = {}
+            local maxDistance = 1
 
-            MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-            MainFrame.Position = UDim2.fromOffset(startPosition.X, startPosition.Y)
-            MainFrame.Size = geometry.Size
-            MainFrame.Rotation = geometry.Rotation
-            MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
-            MainFrame.ClipsDescendants = false
+            for _, object in ipairs(MainFrame:GetDescendants()) do
+                if object:IsA("GuiObject") and object.Visible then
+                    local center = object.AbsolutePosition + object.AbsoluteSize / 2
+                    local distance = (center - buttonPoint).Magnitude
+                    maxDistance = math.max(maxDistance, distance)
 
-            local duration = CloseTweenInfo.Time
-            local startedAt = os.clock()
-            local initialButtonLocal = toParentPoint(MainFrame, buttonCenter)
-            LastWindowSize = geometry.Size
-            local connection
+                    local saved = {
+                        Object = object,
+                        BackgroundTransparency = object.BackgroundTransparency,
+                    }
+
+                    if object:IsA("TextLabel") or object:IsA("TextButton")
+                        or object:IsA("TextBox") then
+                        saved.TextTransparency = object.TextTransparency
+                        saved.TextStrokeTransparency = object.TextStrokeTransparency
+                    end
+
+                    if object:IsA("ImageLabel") or object:IsA("ImageButton") then
+                        saved.ImageTransparency = object.ImageTransparency
+                    end
+
+                    table.insert(items, {Distance = distance, Saved = saved})
+                end
+            end
+
+            local strokes = {}
+            for _, object in ipairs(MainFrame:GetDescendants()) do
+                if object:IsA("UIStroke") then
+                    table.insert(strokes, {
+                        Object = object,
+                        Transparency = object.Transparency,
+                        Distance = ((object.Parent.AbsolutePosition + object.Parent.AbsoluteSize / 2) - buttonPoint).Magnitude,
+                    })
+                end
+            end
+
+            table.sort(items, function(a, b)
+                return a.Distance < b.Distance
+            end)
+            table.sort(strokes, function(a, b)
+                return a.Distance < b.Distance
+            end)
+
+            local dissolveDuration = 0.34
+            local spreadDuration = 0.42
             local completed = false
+            local function restoreDissolve()
+                for _, item in ipairs(items) do
+                    local saved = item.Saved
+                    local object = saved.Object
+                    if object and object.Parent then
+                        object.BackgroundTransparency = saved.BackgroundTransparency
+                        if saved.TextTransparency ~= nil then
+                            object.TextTransparency = saved.TextTransparency
+                            object.TextStrokeTransparency = saved.TextStrokeTransparency
+                        end
+                        if saved.ImageTransparency ~= nil then
+                            object.ImageTransparency = saved.ImageTransparency
+                        end
+                    end
+                end
+                for _, stroke in ipairs(strokes) do
+                    if stroke.Object and stroke.Object.Parent then
+                        stroke.Object.Transparency = stroke.Transparency
+                    end
+                end
+            end
 
-            local function finishClose()
+            for index, item in ipairs(items) do
+                local object = item.Saved.Object
+                if object and object.Parent then
+                    local delayTime = (item.Distance / maxDistance) * spreadDuration
+                    task.delay(delayTime, function()
+                        if completed or not object.Parent then return end
+                        local goals = {BackgroundTransparency = 1}
+                        if item.Saved.TextTransparency ~= nil then
+                            goals.TextTransparency = 1
+                            goals.TextStrokeTransparency = 1
+                        end
+                        if item.Saved.ImageTransparency ~= nil then
+                            goals.ImageTransparency = 1
+                        end
+                        TweenService:Create(
+                            object,
+                            TweenInfo.new(dissolveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+                            goals
+                        ):Play()
+                    end)
+                end
+            end
+
+            for _, stroke in ipairs(strokes) do
+                local object = stroke.Object
+                if object and object.Parent then
+                    local delayTime = (stroke.Distance / maxDistance) * spreadDuration
+                    task.delay(delayTime, function()
+                        if completed or not object.Parent then return end
+                        TweenService:Create(
+                            object,
+                            TweenInfo.new(dissolveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+                            {Transparency = 1}
+                        ):Play()
+                    end)
+                end
+            end
+
+            local backgroundTween = TweenService:Create(
+                MainFrame,
+                TweenInfo.new(dissolveDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+                {BackgroundTransparency = 1}
+            )
+            backgroundTween:Play()
+
+            task.delay(spreadDuration + dissolveDuration + 0.06, function()
                 if completed then return end
                 completed = true
-                if connection then
-                    connection:Disconnect()
-                    connection = nil
-                end
                 if MainFrame.Parent then
-                    LastWindowSize = MainFrame.Size
                     SetBaseVisibility(false)
+                    restoreDissolve()
                     restoreWindowGeometry(geometry)
                 end
                 Busy = false
-            end
-
-            connection = RunService.RenderStepped:Connect(function()
-                if not MainFrame.Parent or not Button.Parent then
-                    finishClose()
-                    return
-                end
-
-                local alpha = math.clamp((os.clock() - startedAt) / duration, 0, 1)
-                local eased = 1 - (1 - alpha) ^ 5
-                local liveButtonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
-                local liveButtonLocal = toParentPoint(MainFrame, liveButtonCenter)
-
-                -- A janela acompanha 100% do deslocamento do botão; a distância
-                -- restante até ele diminui suavemente durante o fechamento.
-                local remaining = 1 - eased
-                local x = liveButtonLocal.X + (startPosition.X - initialButtonLocal.X) * remaining
-                local y = liveButtonLocal.Y + (startPosition.Y - initialButtonLocal.Y) * remaining
-
-                MainFrame.Position = UDim2.fromOffset(x, y)
-
-                if alpha >= 1 then
-                    finishClose()
-                end
             end)
         end
     end
