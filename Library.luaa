@@ -185,22 +185,22 @@ local Style = {
     Normal = 0.20,
     Slow = 0.26,
     Palette = {
-        BackgroundColor = Color3.fromHex("0E0E10"),
-        SidebarColor    = Color3.fromHex("131316"),
-        MainColor       = Color3.fromHex("1A1A1F"),
-        HoverColor      = Color3.fromHex("2A2A32"),
-        SelectedColor   = Color3.fromHex("32323C"),
-        OutlineColor    = Color3.fromHex("3A3A44"),
-        AccentColor     = Color3.fromHex("FF3737"),
-        FontColor       = Color3.fromHex("FFFFFF"),
-        SecondaryColor  = Color3.fromHex("A6A6B0"),
-        DisabledColor   = Color3.fromHex("5E5E68"),
-        OnAccentColor   = Color3.fromHex("FFFFFF"),
-        GlassTransparency = 0.10,
-        Mono = Font.fromEnum(Enum.Font.RobotoMono),
-        Font = Font.fromEnum(Enum.Font.BuilderSans),
-        BackgroundImage = "",
-    },
+    BackgroundColor = Color3.fromHex("0E0E10"),
+    SidebarColor    = Color3.fromHex("131316"),
+    MainColor       = Color3.fromHex("1A1A1F"),
+    HoverColor      = Color3.fromHex("2A2A32"),
+    SelectedColor   = Color3.fromHex("32323C"),
+    OutlineColor    = Color3.fromHex("3A3A44"),
+    AccentColor     = Color3.fromHex("FF3737"),
+    FontColor       = Color3.fromHex("FFFFFF"),
+    SecondaryColor  = Color3.fromHex("A6A6B0"),
+    DisabledColor   = Color3.fromHex("5E5E68"),
+    OnAccentColor   = Color3.fromHex("FFFFFF"),
+    GlassTransparency = 0.10,
+    Mono = Font.fromEnum(Enum.Font.RobotoMono),
+    Font = Font.fromEnum(Enum.Font.BuilderSans),
+    BackgroundImage = "",
+},
 }
 Style.Palette.DarkColor = Style.Palette.BackgroundColor
 Style.Palette.WhiteColor = Style.Palette.FontColor
@@ -211,6 +211,14 @@ local Library = {
     Style = Style,
     LocalPlayer = LocalPlayer,
     IsRobloxFocused = true,
+
+
+        FloatingButton = nil,
+FloatingIcon = nil,
+FloatingHint = nil,
+Blur = nil,
+ViewTab = nil,
+KeybindTab = nil,
 
     --// Device \\--
     DevicePlatform = nil,
@@ -336,12 +344,7 @@ local Library = {
     --// Mouse \\--
     OriginalMouseIconEnabled = UserInputService.MouseIconEnabled,
     ShowCursorBinding = string.sub(tostring({}), 10),
-            FloatingButton = nil,
-    FloatingIcon = nil,
-    FloatingHint = nil,
-    Blur = nil,
-    ViewTab = nil,
-    KeybindTab = nil,
+
 
     --// Image Manager \\--
     ImageManager = CustomImageManager,
@@ -12463,8 +12466,7 @@ end
 
 function Library:CreateWindow(WindowInfo)
     WindowInfo = Library:Validate(WindowInfo, Templates.Window)
-        Glass = true,
-    ShowFloatingButton = true,
+
     local ViewportSize: Vector2 = workspace.CurrentCamera.ViewportSize
     if RunService:IsStudio() and ViewportSize.X <= 5 and ViewportSize.Y <= 5 then
         repeat
@@ -12472,6 +12474,9 @@ function Library:CreateWindow(WindowInfo)
             task.wait()
         until ViewportSize.X > 5 and ViewportSize.Y > 5
     end
+
+    Glass = true,
+ShowFloatingButton = true,
 
     local MaxX = ViewportSize.X - 64
     local MaxY = ViewportSize.Y - 64
