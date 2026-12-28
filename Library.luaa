@@ -8774,7 +8774,7 @@ do
             FontFace = "Mono",
             BackgroundTransparency = 1,
             Size = UDim2.new(1, 0, 0, 12),
-            Position = UDim2.fromOffset(0, -2),
+            Position = UDim2.fromOffset(0, 5),
             Text = "",
             TextSize = Style.Small,
             ZIndex = Bar.ZIndex + 2,
@@ -17817,6 +17817,13 @@ local function InstallBasaltExtras(Window)
     local Saved = captureWindowGeometry()
     local LastWindowSize = Saved.Size
 
+    -- UIScale recolhe a janela inteira como uma única peça, incluindo todos
+    -- os controles, sem deixar os filhos espalhados atrás do jogo.
+    local ToggleScale = Instance.new("UIScale")
+    ToggleScale.Name = "BasaltToggleScale"
+    ToggleScale.Scale = 1
+    ToggleScale.Parent = MainFrame
+
     local function toParentPoint(guiObject, absolutePoint)
         local parent = guiObject.Parent
         local origin = Vector2.zero
@@ -17877,21 +17884,20 @@ local function InstallBasaltExtras(Window)
         Busy = true
         local geometry = captureWindowGeometry()
         local buttonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
-        local targetCenter = geometry.AbsoluteCenter
         local buttonPoint = toParentPoint(MainFrame, buttonCenter)
-        local normalPoint = toParentPoint(MainFrame, targetCenter)
+        local normalPoint = toParentPoint(MainFrame, geometry.AbsoluteCenter)
         local normalSize = LastWindowSize or geometry.Size
-        local compactSize = UDim2.fromOffset(8, 8)
+        local normalScale = 1
 
         MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-        -- Impede que os elementos internos vazem para fora enquanto a janela
-        -- está reduzida até o botão, tanto ao fechar quanto ao abrir.
-        MainFrame.ClipsDescendants = true
+        MainFrame.Size = normalSize
+        MainFrame.ClipsDescendants = geometry.ClipsDescendants
 
         if opening then
             local ok, result = pcall(SetBaseVisibility, true)
             if not ok then
                 restoreWindowGeometry(geometry)
+                ToggleScale.Scale = normalScale
                 Busy = false
                 error(result, 0)
             end
@@ -17901,24 +17907,27 @@ local function InstallBasaltExtras(Window)
                 return
             end
 
-            -- A abertura é exatamente o fechamento ao contrário:
-            -- começa pequeno no botão e recupera o tamanho normal.
-            MainFrame.Size = compactSize
+            -- Abre no botão e cresce como uma única janela, sem separar os filhos.
+            ToggleScale.Scale = 0.02
             MainFrame.Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y)
             MainFrame.Rotation = geometry.Rotation
             MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
 
             local tween = TweenService:Create(
+                ToggleScale,
+                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                {Scale = normalScale}
+            )
+            local positionTween = TweenService:Create(
                 MainFrame,
                 TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-                {
-                    Position = UDim2.fromOffset(normalPoint.X, normalPoint.Y),
-                    Size = normalSize,
-                }
+                {Position = UDim2.fromOffset(normalPoint.X, normalPoint.Y)}
             )
             tween:Play()
+            positionTween:Play()
             tween.Completed:Once(function(playbackState)
                 if MainFrame.Parent then
+                    ToggleScale.Scale = normalScale
                     if playbackState == Enum.PlaybackState.Completed then
                         LastWindowSize = normalSize
                     end
@@ -17927,23 +17936,26 @@ local function InstallBasaltExtras(Window)
                 Busy = false
             end)
         else
-            -- A janela é sugada para o botão reduzindo até o mesmo tamanho
-            -- usado no início da abertura. Não altera a geometria guardada.
+            -- Fecha com a mesma escala da abertura, mantendo o tamanho-base.
             LastWindowSize = geometry.Size
             local tween = TweenService:Create(
+                ToggleScale,
+                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                {Scale = 0.02}
+            )
+            local positionTween = TweenService:Create(
                 MainFrame,
                 TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-                {
-                    Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y),
-                    Size = compactSize,
-                }
+                {Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y)}
             )
             tween:Play()
+            positionTween:Play()
             tween.Completed:Once(function(playbackState)
                 if playbackState == Enum.PlaybackState.Completed and MainFrame.Parent then
                     SetBaseVisibility(false)
                 end
                 if MainFrame.Parent then
+                    ToggleScale.Scale = normalScale
                     restoreWindowGeometry(geometry)
                 end
                 Busy = false
