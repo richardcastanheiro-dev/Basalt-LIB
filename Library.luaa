@@ -212,14 +212,6 @@ local Library = {
     LocalPlayer = LocalPlayer,
     IsRobloxFocused = true,
 
-
-        FloatingButton = nil,
-FloatingIcon = nil,
-FloatingHint = nil,
-Blur = nil,
-ViewTab = nil,
-KeybindTab = nil,
-
     --// Device \\--
     DevicePlatform = nil,
     IsMobile = false,
@@ -345,6 +337,13 @@ KeybindTab = nil,
     OriginalMouseIconEnabled = UserInputService.MouseIconEnabled,
     ShowCursorBinding = string.sub(tostring({}), 10),
 
+    --// Floating / Extras \\--
+    FloatingButton = nil,
+    FloatingIcon = nil,
+    FloatingHint = nil,
+    Blur = nil,
+    ViewTab = nil,
+    KeybindTab = nil,
 
     --// Image Manager \\--
     ImageManager = CustomImageManager,
