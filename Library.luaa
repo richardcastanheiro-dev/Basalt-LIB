@@ -6099,7 +6099,7 @@ do
                 Image = CustomImageManager.GetAsset("TransparencyTexture"),
                 ScaleType = Enum.ScaleType.Tile,
                 Size = UDim2.fromOffset(BarWidth, MapSize),
-                TileSize = UDim2.fromOffset(8, 8),
+                TileSize = UDim2.fromOffset(18, 18),
                 Parent = ColorHolder,
             })
 
@@ -17845,13 +17845,13 @@ local function InstallBasaltExtras(Window)
 
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
             MainFrame.Position = UDim2.fromOffset(startPoint.X, startPoint.Y)
-            MainFrame.Size = UDim2.fromOffset(8, 8)
+            MainFrame.Size = UDim2.fromOffset(18, 18)
             MainFrame.Rotation = geometry.Rotation - 4
             MainFrame.BackgroundTransparency = math.max(geometry.BackgroundTransparency, 0.2)
 
             local tween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                TweenInfo.new(0.85, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
                 {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
                     Size = geometry.Size,
@@ -17869,7 +17869,7 @@ local function InstallBasaltExtras(Window)
 
             local tween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                TweenInfo.new(0.75, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
                 {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
                     Size = UDim2.fromOffset(8, 8),
