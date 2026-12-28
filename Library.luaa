@@ -17823,12 +17823,11 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- BOTÃO FLUTUANTE ÚNICO (limpo, arrastável, animação)
+-- BOTÃO FLUTUANTE ÚNICO (sem fundo, arrastável, animação)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
 
-    -- Remove qualquer botão flutuante antigo
     for _, child in ipairs(ScreenGui:GetChildren()) do
         if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then
             child:Destroy()
