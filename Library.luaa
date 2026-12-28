@@ -17669,6 +17669,8 @@ local function InstallBasaltExtras(Window)
         end
     end))
 
+    -- Toggle animado: a janela viaja entre o centro original e o centro do botao.
+    -- O botao nunca e movido pela animacao.
     local BaseToggle = Library.Toggle
     local Busy = false
     local Saved = {
@@ -17677,65 +17679,77 @@ local function InstallBasaltExtras(Window)
         AnchorPoint = MainFrame.AnchorPoint,
         Rotation = MainFrame.Rotation,
         BackgroundTransparency = MainFrame.BackgroundTransparency,
+        AbsoluteCenter = MainFrame.AbsolutePosition + MainFrame.AbsoluteSize / 2,
     }
 
-    local function getButtonCenter()
-        return Button.AbsolutePosition + Button.AbsoluteSize / 2
+    local function toParentPoint(guiObject, absolutePoint)
+        local parent = guiObject.Parent
+        local origin = parent and parent:IsA("GuiObject") and parent.AbsolutePosition or Vector2.zero
+        return absolutePoint - origin
     end
 
-    Library.Toggle = function(Value)
+    local function restoreWindowGeometry()
+        if not MainFrame.Parent then return end
+        MainFrame.AnchorPoint = Saved.AnchorPoint
+        MainFrame.Position = Saved.Position
+        MainFrame.Size = Saved.Size
+        MainFrame.Rotation = Saved.Rotation
+        MainFrame.BackgroundTransparency = Saved.BackgroundTransparency
+    end
+
+    Library.Toggle = function(self, Value)
         local opening = typeof(Value) == "boolean" and Value or not Library.Toggled
         if Busy then return end
-        if not MainFrame.Parent or not Button.Parent then return BaseToggle(Value) end
+        if not MainFrame.Parent or not Button.Parent then
+            return BaseToggle(self, Value)
+        end
         if opening == Library.Toggled and MainFrame.Visible == opening then return end
 
         Busy = true
-        local center = getButtonCenter()
+        local buttonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
 
         if opening then
+            -- Primeiro torna a janela visivel; depois parte exatamente do botao.
+            BaseToggle(self, true)
+            if not MainFrame.Parent then Busy = false return end
+
+            local startPoint = toParentPoint(MainFrame, buttonCenter)
+            local targetPoint = toParentPoint(MainFrame, Saved.AbsoluteCenter)
+
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-            MainFrame.Position = UDim2.fromOffset(center.X, center.Y)
-            MainFrame.Size = UDim2.fromOffset(8, 8)
-            MainFrame.Rotation = -8
-            MainFrame.BackgroundTransparency = 0.35
-            BaseToggle(true)
+            MainFrame.Position = UDim2.fromOffset(startPoint.X, startPoint.Y)
+            MainFrame.Size = UDim2.fromOffset(10, 10)
+            MainFrame.Rotation = -5
+            MainFrame.BackgroundTransparency = math.max(Saved.BackgroundTransparency, 0.18)
 
             local tween = TweenService:Create(MainFrame,
-                TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                    Position = Saved.Position,
+                TweenInfo.new(0.46, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                    Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
                     Size = Saved.Size,
                     Rotation = Saved.Rotation,
                     BackgroundTransparency = Saved.BackgroundTransparency,
                 })
             tween:Play()
-            tween.Completed:Once(function()
-                if MainFrame.Parent then
-                    MainFrame.AnchorPoint = Saved.AnchorPoint
-                    MainFrame.Position = Saved.Position
-                    MainFrame.Size = Saved.Size
-                    MainFrame.Rotation = Saved.Rotation
-                    MainFrame.BackgroundTransparency = Saved.BackgroundTransparency
-                end
+            tween.Completed:Once(function(state)
+                if MainFrame.Parent then restoreWindowGeometry() end
                 Busy = false
             end)
         else
+            local targetPoint = toParentPoint(MainFrame, buttonCenter)
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+
             local tween = TweenService:Create(MainFrame,
-                TweenInfo.new(0.36, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-                    Position = UDim2.fromOffset(center.X, center.Y),
-                    Size = UDim2.fromOffset(8, 8),
-                    Rotation = 8,
-                    BackgroundTransparency = 0.45,
+                TweenInfo.new(0.40, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+                    Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
+                    Size = UDim2.fromOffset(10, 10),
+                    Rotation = 5,
+                    BackgroundTransparency = math.max(Saved.BackgroundTransparency, 0.18),
                 })
             tween:Play()
-            tween.Completed:Once(function()
+            tween.Completed:Once(function(state)
                 if MainFrame.Parent then
-                    BaseToggle(false)
-                    MainFrame.AnchorPoint = Saved.AnchorPoint
-                    MainFrame.Position = Saved.Position
-                    MainFrame.Size = Saved.Size
-                    MainFrame.Rotation = Saved.Rotation
-                    MainFrame.BackgroundTransparency = Saved.BackgroundTransparency
+                    BaseToggle(self, false)
+                    restoreWindowGeometry()
                 end
                 Busy = false
             end)
