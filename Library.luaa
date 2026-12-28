@@ -17809,6 +17809,7 @@ local function InstallBasaltExtras(Window)
     end
 
     local Saved = captureWindowGeometry()
+    local LastWindowSize = Saved.Size
 
     local function toParentPoint(guiObject, absolutePoint)
         local parent = guiObject.Parent
@@ -17890,6 +17891,8 @@ local function InstallBasaltExtras(Window)
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
             MainFrame.Position = UDim2.fromOffset(startPoint.X, startPoint.Y)
             -- Mantem o tamanho original desde o inicio; somente a posicao e animada.
+            -- Reutiliza exatamente o tamanho preservado no fechamento anterior.
+            geometry.Size = LastWindowSize or geometry.Size
             MainFrame.Size = geometry.Size
             MainFrame.Rotation = geometry.Rotation
             MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
@@ -17919,6 +17922,8 @@ local function InstallBasaltExtras(Window)
 
             local duration = CloseTweenInfo.Time
             local startedAt = os.clock()
+            local initialButtonLocal = toParentPoint(MainFrame, buttonCenter)
+            LastWindowSize = geometry.Size
             local connection
             local completed = false
 
@@ -17930,6 +17935,7 @@ local function InstallBasaltExtras(Window)
                     connection = nil
                 end
                 if MainFrame.Parent then
+                    LastWindowSize = MainFrame.Size
                     SetBaseVisibility(false)
                     restoreWindowGeometry(geometry)
                 end
@@ -17947,8 +17953,11 @@ local function InstallBasaltExtras(Window)
                 local liveButtonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
                 local liveButtonLocal = toParentPoint(MainFrame, liveButtonCenter)
 
-                local x = startPosition.X + (liveButtonLocal.X - startPosition.X) * eased
-                local y = startPosition.Y + (liveButtonLocal.Y - startPosition.Y) * eased
+                -- A janela acompanha 100% do deslocamento do botão; a distância
+                -- restante até ele diminui suavemente durante o fechamento.
+                local remaining = 1 - eased
+                local x = liveButtonLocal.X + (startPosition.X - initialButtonLocal.X) * remaining
+                local y = liveButtonLocal.Y + (startPosition.Y - initialButtonLocal.Y) * remaining
 
                 MainFrame.Position = UDim2.fromOffset(x, y)
 
