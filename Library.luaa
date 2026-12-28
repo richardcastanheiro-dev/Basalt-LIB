@@ -17701,7 +17701,7 @@ local function InstallBasaltExtras(Window)
     local moved = false
     local dragThreshold = 6
 
-    Button.InputBegan:Connect(function(input)
+    Library:GiveSignal(Button.InputBegan:Connect(function(input)
         if input.UserInputType ~= Enum.UserInputType.MouseButton1
             and input.UserInputType ~= Enum.UserInputType.Touch then
             return
@@ -17711,7 +17711,7 @@ local function InstallBasaltExtras(Window)
         dragStart = input.Position
         startPosition = Button.Position
         moved = false
-    end)
+    end))
 
     Library:GiveSignal(UserInputService.InputChanged:Connect(function(input)
         if not dragInput then return end
@@ -17762,6 +17762,8 @@ local function InstallBasaltExtras(Window)
     -- O estado de visibilidade original e mantido; apenas a janela se move.
     local BaseToggle = Library.Toggle
     local Busy = false
+    local OpenTweenInfo = TweenInfo.new(1.05, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+    local CloseTweenInfo = TweenInfo.new(1.8, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 
     local function SetBaseVisibility(value)
         local animations = Library.Animations
@@ -17884,7 +17886,7 @@ local function InstallBasaltExtras(Window)
 
             local tween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(0.85, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+                OpenTweenInfo,
                 {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
                     Size = geometry.Size,
@@ -17925,7 +17927,7 @@ local function InstallBasaltExtras(Window)
 
             local pullTween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(1.8, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                CloseTweenInfo,
                 {
                     Position = UDim2.fromOffset(buttonLocal.X, buttonLocal.Y),
                     Size = UDim2.fromOffset(1, 1),
