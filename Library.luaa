@@ -17639,66 +17639,8 @@ do
     end)
 end
 
--- (C) SLIDER CORRIGIDO (knob dentro do track, sem ponta vazando)
-function Library:AddSliderFixed(ParentBox, Options)
-    Options = Library:Validate(Options or {}, Templates.Slider)
-    local Slider = { Type = "Slider", Value = Options.Default, Min = Options.Min, Max = Options.Max, Text = Options.Text }
-
-    local Holder = New("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = ParentBox })
-    New("TextLabel", {
-        Size = UDim2.new(1, -50, 0, 18), BackgroundTransparency = 1, Text = Options.Text,
-        TextColor3 = "FontColor", TextSize = Style.Small, Font = Style.Body,
-        TextXAlignment = Enum.TextXAlignment.Left, Parent = Holder,
-    })
-    local ValueLabel = New("TextLabel", {
-        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0),
-        Size = UDim2.fromOffset(44, 18), BackgroundTransparency = 1,
-        Text = tostring(Options.Default), TextColor3 = "SecondaryColor",
-        TextSize = Style.Small - 1, Font = Style.Body,
-        TextXAlignment = Enum.TextXAlignment.Right, Parent = Holder,
-    })
-    local Track = New("Frame", {
-        Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 6),
-        BackgroundColor3 = "DisabledColor", BackgroundTransparency = 0.2, Parent = Holder,
-    })
-    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Track }))
-
-    local Fill = New("Frame", {
-        Size = UDim2.new((Options.Default - Options.Min) / (Options.Max - Options.Min), 0, 1, 0),
-        BackgroundColor3 = "AccentColor", Parent = Track,
-    })
-    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Fill }))
-
-local Knob = New("Frame", {
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.new(0, 0, 0.5, 0),
-    Size = UDim2.fromOffset(14, 14),
-    BackgroundColor3 = Color3.new(1, 1, 1),
-    ZIndex = 2,
-    Parent = Bar,
-})
-New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Knob })
-
-local function updateSlider(mouseX)
-    local a = math.clamp((mouseX - Bar.AbsolutePosition.X) / math.max(Bar.AbsoluteSize.X, 1), 0, 1)
-    Knob.Position = UDim2.new(a, 0, 0.5, 0)
-    -- (o resto da lógica de valor já está no seu slider; só ajuste a posição do Knob)
-end
-
-    local dragging = false
-    Track.InputBegan:Connect(function(input) if IsClickInput(input) then dragging = true; update(input.Position.X) end end)
-    Library:GiveSignal(UserInputService.InputChanged:Connect(function(input) if dragging and IsHoverInput(input) then update(input.Position.X) end end))
-    Library:GiveSignal(UserInputService.InputEnded:Connect(function(input) if IsMouseInput(input) then dragging = false end end))
-
-    Slider.Instance = Holder
-    Slider.Set = function(v)
-        local a = (math.clamp(v, Options.Min, Options.Max) - Options.Min) / (Options.Max - Options.Min)
-        update(Track.AbsolutePosition.X + Track.AbsoluteSize.X * a)
-    end
-    Slider.Get = function() return Slider.Value end
-    return Slider
-end
-Library.AddSlider = Library.AddSliderFixed
+-- (C) SLIDER
+-- O slider nativo de Groupbox é mantido; não sobrescrever Library.AddSlider.
 
 -- (D) DIVIDER
 function Library:AddDivider(ParentBox)
@@ -17711,19 +17653,26 @@ function Library:AddDivider(ParentBox)
     return { Instance = Line }
 end
 
--- (E) ABA VIEW (ViewportFrame orbital, seguro)
+-- (E) ABA VIEW
 function Library:AddViewTab(Window)
-    local tab = Window:Tab({ Name = "View", IconName = "eye" })
+    local tab = Window:AddTab({ Name = "View", Icon = "eye" })
+    local box = tab:AddLeftGroupbox("Preview")
+
     local vf = New("ViewportFrame", {
         Size = UDim2.new(1, 0, 0, 200),
         BackgroundColor3 = "SidebarColor",
         BackgroundTransparency = 0.2,
-        Parent = tab.Container,
+        Parent = box.Container,
     })
-    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(0, Style.Radius), Parent = vf }))
+    table.insert(Library.Corners, New("UICorner", {
+        CornerRadius = UDim.new(0, Style.Radius),
+        Parent = vf,
+    }))
+
     local cam = Instance.new("Camera")
     cam.Parent = vf
     vf.CurrentCamera = cam
+
     local model = Instance.new("Model")
     local part = Instance.new("Part")
     part.Size = Vector3.new(2, 2, 2)
@@ -17735,53 +17684,83 @@ function Library:AddViewTab(Window)
     model.Parent = vf
     cam.CFrame = CFrame.new(Vector3.new(6, 4, 6), Vector3.new(0, 1, 0))
 
-    Library:AddSlider(tab.Container, {
-        Text = "Rotação", Min = 0, Max = 360, Default = 0,
-        Callback = function(v)
-            local a = math.rad(v)
-            cam.CFrame = CFrame.new(Vector3.new(math.cos(a) * 7, 4, math.sin(a) * 7), Vector3.new(0, 1, 0))
+    box:AddSlider("ViewRotation", {
+        Text = "Rotação",
+        Min = 0,
+        Max = 360,
+        Default = 0,
+        Rounding = 0,
+        Callback = function(value)
+            local angle = math.rad(value)
+            cam.CFrame = CFrame.new(
+                Vector3.new(math.cos(angle) * 7, 4, math.sin(angle) * 7),
+                Vector3.new(0, 1, 0)
+            )
         end,
     })
-    Library:AddToggle(tab.Container, {
-        Text = "Mostrar cubo", Default = true,
-        Callback = function(v) part.Transparency = v and 0 or 1 end,
+
+    box:AddToggle("ShowCube", {
+        Text = "Mostrar cubo",
+        Default = true,
+        Callback = function(value)
+            part.Transparency = value and 0 or 1
+        end,
     })
+
     Library.ViewTab = tab
     return tab
 end
 
 -- (F) ABA KEYBIND
 function Library:AddKeybindTab(Window)
-    local tab = Window:Tab({ Name = "Keybind", IconName = "keyboard" })
-    local current = Library.ToggleKeybind
+    local tab = Window:AddTab({ Name = "Keybind", Icon = "keyboard" })
+    local box = tab:AddLeftGroupbox("Atalho")
+
+    local current = Library.ToggleKeybind or Enum.KeyCode.RightShift
     local lbl = New("TextLabel", {
-        Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 22),
+        BackgroundTransparency = 1,
         Text = "Tecla atual: " .. current.Name,
-        TextColor3 = "SecondaryColor", TextSize = Style.Small, Font = Style.Body,
-        TextXAlignment = Enum.TextXAlignment.Left, Parent = tab.Container,
+        TextColor3 = "SecondaryColor",
+        TextSize = Style.Small,
+        Font = Style.Body,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = box.Container,
     })
+
     local btn = New("TextButton", {
         Size = UDim2.new(1, 0, 0, 36),
-        BackgroundColor3 = "MainColor", AutoButtonColor = false,
-        Text = "Alterar tecla", TextColor3 = "FontColor",
-        TextSize = Style.Small, Font = Style.Body, Parent = tab.Container,
+        BackgroundColor3 = "MainColor",
+        AutoButtonColor = false,
+        Text = "Alterar tecla",
+        TextColor3 = "FontColor",
+        TextSize = Style.Small,
+        Font = Style.Body,
+        Parent = box.Container,
     })
-    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(0, Style.Radius), Parent = btn }))
+    table.insert(Library.Corners, New("UICorner", {
+        CornerRadius = UDim.new(0, Style.Radius),
+        Parent = btn,
+    }))
 
     btn.MouseButton1Click:Connect(function()
         btn.Text = "Pressione uma tecla..."
-        local conn
-        conn = UserInputService.InputBegan:Connect(function(input, gp)
-            if gp then return end
+        local connection
+        connection = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+            if gameProcessed then return end
             if input.UserInputType == Enum.UserInputType.Keyboard then
                 Library.ToggleKeybind = input.KeyCode
                 lbl.Text = "Tecla atual: " .. input.KeyCode.Name
                 btn.Text = "Alterar tecla"
-                if Library.FloatingHint then Library.FloatingHint.Text = "[" .. input.KeyCode.Name .. "]" end
-                conn:Disconnect()
+                if Library.FloatingHint then
+                    Library.FloatingHint.Text = "[" .. input.KeyCode.Name .. "]"
+                end
+                connection:Disconnect()
             end
         end)
+        Library:GiveSignal(connection)
     end)
+
     Library.KeybindTab = tab
     return tab
 end
