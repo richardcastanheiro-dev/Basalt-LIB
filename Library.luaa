@@ -13000,20 +13000,44 @@ function Library:CreateWindow(WindowInfo)
                 Parent = TitleHolder,
             })
         elseif WindowInfo.ShowLogo then
-            WindowIcon = New("Frame", {
+            WindowIcon = New("ImageLabel", {
+                Name = "VortexHeaderLogo",
                 BackgroundTransparency = 1,
                 Size = WindowInfo.IconSize,
+                Image = "",
+                ImageTransparency = 0,
+                ScaleType = Enum.ScaleType.Fit,
                 Parent = TitleHolder,
             })
-            for column, height in { 3, 5, 4 } do
-                New("Frame", {
-                    AnchorPoint = Vector2.new(0.5, 1),
-                    Position = UDim2.new(0.5, (column - 2) * (Style.Grid + 2), 0.5, Style.Grid * 2),
-                    Size = UDim2.fromOffset(Style.Grid, Style.Grid * height),
-                    BackgroundColor3 = column == 1 and "SecondaryColor" or "AccentColor",
-                    Parent = WindowIcon,
-                })
-            end
+
+            local HeaderLogoFallback = New("TextLabel", {
+                Name = "LogoFallback",
+                Size = UDim2.fromScale(1, 1),
+                BackgroundTransparency = 1,
+                Text = "V",
+                TextColor3 = "AccentColor",
+                TextSize = 24,
+                Font = Enum.Font.GothamBold,
+                Parent = WindowIcon,
+            })
+
+            task.spawn(function()
+                local ok, asset = pcall(function()
+                    local getasset = getcustomasset or getsynasset
+                    if not writefile or not getasset then
+                        error("Executor sem suporte a assets locais")
+                    end
+                    local fileName = "BasaltLIB_Logo.png"
+                    local data = game:HttpGet("https://raw.githubusercontent.com/richardcastanheiro-dev/Basalt-LIB/main/image.png")
+                    writefile(fileName, data)
+                    return getasset(fileName)
+                end)
+
+                if ok and WindowIcon and WindowIcon.Parent then
+                    WindowIcon.Image = asset
+                    HeaderLogoFallback.Visible = false
+                end
+            end)
         end
 
         WindowTitle = New("TextLabel", {
@@ -13191,7 +13215,7 @@ function Library:CreateWindow(WindowInfo)
             ZIndex = 10,
             Parent = TopBar,
         })
-        Library:GiveSignal(HeaderCloseButton.MouseButton1Click:Connect(function()
+        Library:GiveSignal(HeaderCloseButton.Activated:Connect(function()
             Library:Toggle(false)
         end))
 
