@@ -17872,7 +17872,7 @@ local function InstallBasaltExtras(Window)
                 TweenInfo.new(0.75, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
                 {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
-                    Size = UDim2.fromOffset(8, 8),
+                    Size = UDim2.fromOffset(18, 18),
                     Rotation = geometry.Rotation + 4,
                     BackgroundTransparency = math.max(geometry.BackgroundTransparency, 0.2),
                 }
