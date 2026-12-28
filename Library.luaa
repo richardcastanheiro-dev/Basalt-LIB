@@ -8909,7 +8909,7 @@ do
                     DisplayLabel.Text = string.format("%s%s%s", Slider.Prefix, FormatSliderNumber(Slider.Value), Slider.Suffix)
                 else
                     DisplayLabel.Text = string.format(
-                        "%s%s%s  /  %s%s%s",
+                        "%s%s%s     /     %s%s%s",
                         Slider.Prefix,
                         FormatSliderNumber(Slider.Value),
                         Slider.Suffix,
@@ -17772,7 +17772,7 @@ local function InstallBasaltExtras(Window)
     local BaseToggle = Library.Toggle
     local Busy = false
     local OpenTweenInfo = TweenInfo.new(1.05, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-    local CloseTweenInfo = TweenInfo.new(0.85, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+    local CloseTweenInfo = TweenInfo.new(0.65, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 
     local function SetBaseVisibility(value)
         local animations = Library.Animations
@@ -17905,38 +17905,20 @@ local function InstallBasaltExtras(Window)
             tween:Play()
             finishAnimation(tween, geometry, false)
         else
-            -- A janela inteira é puxada pelo canto, sem partículas e sem transparência/fade.
-            local parent = MainFrame.Parent
-            local parentOrigin = Vector2.zero
-            if parent and parent:IsA("GuiObject") then
-                parentOrigin = parent.AbsolutePosition
-            end
+            -- Fechamento é o caminho inverso da abertura: a janela volta inteira
+            -- para o botão, sem encolher nem mudar de tamanho no percurso.
+            local startCenter = geometry.AbsoluteCenter
+            local startPosition = toParentPoint(MainFrame, startCenter)
 
-            local framePos = MainFrame.AbsolutePosition
-            local frameSize = MainFrame.AbsoluteSize
-            local relativeX = buttonCenter.X - (framePos.X + frameSize.X / 2)
-            local relativeY = buttonCenter.Y - (framePos.Y + frameSize.Y / 2)
-            local cornerX = if relativeX >= 0 then 1 else 0
-            local cornerY = if relativeY >= 0 then 1 else 0
-            local cornerAbsolute = Vector2.new(
-                framePos.X + frameSize.X * cornerX,
-                framePos.Y + frameSize.Y * cornerY
-            )
-            local cornerLocal = cornerAbsolute - parentOrigin
-            MainFrame.AnchorPoint = Vector2.new(cornerX, cornerY)
-            MainFrame.Position = UDim2.fromOffset(cornerLocal.X, cornerLocal.Y)
-            -- O fechamento começa com o mesmo tamanho original da abertura.
+            MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+            MainFrame.Position = UDim2.fromOffset(startPosition.X, startPosition.Y)
             MainFrame.Size = geometry.Size
             MainFrame.Rotation = geometry.Rotation
             MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
-            MainFrame.ClipsDescendants = true
+            MainFrame.ClipsDescendants = false
 
-            -- Atualiza o destino em tempo real: se o botão flutuante for arrastado,
-            -- a janela acompanha o botão durante toda a animação.
             local duration = CloseTweenInfo.Time
             local startedAt = os.clock()
-            local startSize = MainFrame.AbsoluteSize
-            local startPosition = cornerLocal
             local connection
             local completed = false
 
@@ -17967,11 +17949,8 @@ local function InstallBasaltExtras(Window)
 
                 local x = startPosition.X + (liveButtonLocal.X - startPosition.X) * eased
                 local y = startPosition.Y + (liveButtonLocal.Y - startPosition.Y) * eased
-                local width = startSize.X * (1 - eased) + eased
-                local height = startSize.Y * (1 - eased) + eased
 
                 MainFrame.Position = UDim2.fromOffset(x, y)
-                MainFrame.Size = UDim2.fromOffset(width, height)
 
                 if alpha >= 1 then
                     finishClose()
