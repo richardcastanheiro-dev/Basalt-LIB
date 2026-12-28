@@ -8761,7 +8761,8 @@ do
             Position = UDim2.fromScale(0, 1),
             Size = UDim2.new(1, 0, 0, Style.Grid * 5),
             Text = "",
-            Parent = Holder,
+            Parent = Holder,,
+            ClipsDescendants = true
         })
 
         New("UIStroke", {
@@ -12451,6 +12452,18 @@ function Library:Notify(...)
     end
 
     Data.Holder = Holder
+
+    -- Evita uma pilha infinita: mantém no máximo quatro notificações ativas.
+    while #NotifyOrder >= 4 do
+        local oldest = NotifyOrder[1]
+        local oldestData = oldest and Library.Notifications[oldest]
+        if oldestData then
+            oldestData:Destroy("overflow")
+        else
+            table.remove(NotifyOrder, 1)
+            if oldest then Library.Notifications[oldest] = nil end
+        end
+    end
 
     table.insert(NotifyOrder, FakeBackground)
     Library.Notifications[FakeBackground] = Data
@@ -17776,8 +17789,18 @@ local function InstallBasaltExtras(Window)
     Layout.Parent = ToastHolder
 
     local toastOrder = 0
+    local activeToasts = {}
     function Library:Toast(title, message)
         if not ToastHolder.Parent then return end
+        for index = #activeToasts, 1, -1 do
+            if not activeToasts[index] or not activeToasts[index].Parent then
+                table.remove(activeToasts, index)
+            end
+        end
+        while #activeToasts >= 4 do
+            local oldest = table.remove(activeToasts, 1)
+            if oldest and oldest.Parent then oldest:Destroy() end
+        end
         toastOrder += 1
 
         local card = Instance.new("Frame")
@@ -17789,6 +17812,7 @@ local function InstallBasaltExtras(Window)
         card.LayoutOrder = toastOrder
         card.ZIndex = 901
         card.Parent = ToastHolder
+        table.insert(activeToasts, card)
 
         local corner = Instance.new("UICorner")
         corner.CornerRadius = UDim.new(0, 8)
