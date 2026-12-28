@@ -413,7 +413,7 @@ local Templates = {
     },
 
     --// Library \\--
-    Window = {
+        Window = {
         Title = "Basalt",
         CornerMarks = true,
         ShowLogo = true,
@@ -468,6 +468,9 @@ local Templates = {
 
         --// Background \\--
         BackgroundImage = "",
+
+        Glass = true,                 -- ✅ aqui dentro
+        ShowFloatingButton = true,    -- ✅ aqui dentro
 
         --// Animations \\--
         Animations = {
@@ -12478,7 +12481,6 @@ function Library:CreateWindow(WindowInfo)
             task.wait()
         until ViewportSize.X > 5 and ViewportSize.Y > 5
     end
-
 
 
     local MaxX = ViewportSize.X - 64
