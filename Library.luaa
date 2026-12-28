@@ -8809,10 +8809,11 @@ do
 
         local FillTrack = New("Frame", {
             Name = "SliderFillTrack",
-            BackgroundTransparency = 1,
+            BackgroundColor3 = "OutlineColor",
+            BackgroundTransparency = 0,
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 3, 1, -2),
-            Size = UDim2.new(1, -6, 0, math.max(3, Style.Stroke * 2)),
+            Position = UDim2.new(0, 4, 1, -3),
+            Size = UDim2.new(1, -8, 0, 4),
             ClipsDescendants = true,
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
@@ -8823,8 +8824,8 @@ do
             BackgroundColor3 = "AccentColor",
             BorderSizePixel = 0,
             Position = UDim2.fromScale(0, 0),
-            Size = UDim2.new(0.5, 0, 1, 0),
-            ZIndex = FillTrack.ZIndex,
+            Size = UDim2.new(0, 0, 1, 0),
+            ZIndex = FillTrack.ZIndex + 1,
             Parent = FillTrack,
         })
 
@@ -8849,6 +8850,13 @@ do
             New("UICorner", {
                 CornerRadius = UDim.new(1, 0),
                 Parent = FillTrack,
+            })
+        )
+        table.insert(
+            Library.Corners,
+            New("UICorner", {
+                CornerRadius = UDim.new(1, 0),
+                Parent = Fill,
             })
         )
 
@@ -9086,7 +9094,9 @@ while IsDragInput(Input) and not Slider.Destroyed do
     local Location = if Input.UserInputType == Enum.UserInputType.Touch
         then Input.Position.X
         else UserInputService:GetMouseLocation().X
-    local Scale = math.clamp((Location - Bar.AbsolutePosition.X) / math.max(1, Bar.AbsoluteSize.X), 0, 1)
+    local TrackStart = FillTrack.AbsolutePosition.X
+    local TrackWidth = math.max(1, FillTrack.AbsoluteSize.X)
+    local Scale = math.clamp((Location - TrackStart) / TrackWidth, 0, 1)
 
     local OldValue = Slider.Value
     local Range = Slider.Max - Slider.Min
