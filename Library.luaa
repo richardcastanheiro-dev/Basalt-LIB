@@ -8762,7 +8762,7 @@ do
             Size = UDim2.new(1, 0, 0, Style.Grid * 5),
             Text = "",
             Parent = Holder,
-            ClipsDescendants = true
+            ClipsDescendants = true,
         })
 
         New("UIStroke", {
