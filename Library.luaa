@@ -8761,7 +8761,7 @@ do
             Position = UDim2.fromScale(0, 1),
             Size = UDim2.new(1, 0, 0, Style.Grid * 5),
             Text = "",
-            Parent = Holder,
+            Parent = Holder
             ClipsDescendants = true
         })
 
