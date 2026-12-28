@@ -428,7 +428,7 @@ local Templates = {
         Footer = "No Footer",
 
         Position = UDim2.fromOffset(6, 6),
-        Size = UDim2.fromOffset(760, 580),
+        Size = UDim2.fromOffset(620, 460),
         IconSize = UDim2.fromOffset(30, 30),
 
         AutoShow = true,
@@ -17678,8 +17678,8 @@ function Library:AddViewTab(Window)
     part.Size = Vector3.new(2, 2, 2)
     part.Position = Vector3.new(0, 1, 0)
     part.Anchored = true
-    part.Material = Enum.Material.Neon
-    part.Color = Library.Scheme.AccentColor
+    part.Material = Enum.Material.SmoothPlastic
+    part.Color = Color3.fromRGB(185, 185, 185)
     part.Parent = model
     model.Parent = vf
     cam.CFrame = CFrame.new(Vector3.new(6, 4, 6), Vector3.new(0, 1, 0))
@@ -17798,50 +17798,60 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- BOTÃO FLUTUANTE ÚNICO (sem fundo, arrastável, animação só no ícone)
+-- BOTAO FLUTUANTE PEQUENO, ARRASTAVEL E ANIMADO
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
-
     for _, child in ipairs(ScreenGui:GetChildren()) do
-        if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then
-            child:Destroy()
-        end
+        if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then child:Destroy() end
     end
-
     local FloatingBtn = Instance.new("TextButton")
     FloatingBtn.Name = "FloatingToggle"
     FloatingBtn.AnchorPoint = Vector2.new(0.5, 0.5)
-    FloatingBtn.Position = UDim2.new(1, -52, 1, -52)
-    FloatingBtn.Size = UDim2.fromOffset(64, 64)
-    FloatingBtn.BackgroundTransparency = 1
-    FloatingBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+    FloatingBtn.Position = UDim2.new(1, -38, 1, -38)
+    FloatingBtn.Size = UDim2.fromOffset(42, 42)
+    FloatingBtn.BackgroundColor3 = Library.Scheme.MainColor
+    FloatingBtn.BackgroundTransparency = 0.06
     FloatingBtn.BorderSizePixel = 0
     FloatingBtn.AutoButtonColor = false
     FloatingBtn.Text = ""
     FloatingBtn.ZIndex = 500
-    FloatingBtn.ClipsDescendants = true
     FloatingBtn.Parent = ScreenGui
-
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = FloatingBtn
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Library.Scheme.AccentColor
+    stroke.Thickness = 1.5
+    stroke.Parent = FloatingBtn
     local FloatingIcon = Instance.new("TextLabel")
     FloatingIcon.AnchorPoint = Vector2.new(0.5, 0.5)
     FloatingIcon.Position = UDim2.fromScale(0.5, 0.5)
-    FloatingIcon.Size = UDim2.fromScale(0.7, 0.7)
+    FloatingIcon.Size = UDim2.fromScale(0.72, 0.72)
     FloatingIcon.BackgroundTransparency = 1
     FloatingIcon.Text = "⚙"
     FloatingIcon.TextColor3 = Library.Scheme.FontColor
-    FloatingIcon.TextSize = 36
+    FloatingIcon.TextSize = 25
     FloatingIcon.Font = Enum.Font.BuilderSans
+    FloatingIcon.ZIndex = 501
     FloatingIcon.Parent = FloatingBtn
-
-    for _, d in ipairs(FloatingBtn:GetDescendants()) do
-        if d:IsA("UICorner") or d:IsA("UIStroke") then
-            d:Destroy()
-        end
-    end
-
-    local dragStart, startPos, moved = nil, nil, false
-
+    local Hint = Instance.new("TextLabel")
+    Hint.Name = "FloatingHint"
+    Hint.AnchorPoint = Vector2.new(1, 1)
+    Hint.Position = UDim2.new(1, -2, 0, -4)
+    Hint.Size = UDim2.fromOffset(100, 16)
+    Hint.BackgroundTransparency = 1
+    Hint.Text = "[" .. (Library.ToggleKeybind or Enum.KeyCode.RightControl).Name .. "]"
+    Hint.TextColor3 = Library.Scheme.SecondaryColor
+    Hint.TextSize = 10
+    Hint.Font = Enum.Font.BuilderSans
+    Hint.TextXAlignment = Enum.TextXAlignment.Right
+    Hint.ZIndex = 502
+    Hint.Parent = FloatingBtn
+    Library.FloatingButton = FloatingBtn
+    Library.FloatingIcon = FloatingIcon
+    Library.FloatingHint = Hint
+    local dragStart, startPos, moved
     FloatingBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             moved = false
@@ -17849,47 +17859,88 @@ do
             startPos = FloatingBtn.Position
         end
     end)
-
     Library:GiveSignal(UserInputService.InputChanged:Connect(function(input)
         if not dragStart then return end
         if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
-
         local delta = input.Position - dragStart
         if delta.Magnitude > 4 then
             moved = true
-            FloatingBtn.Position = UDim2.new(
-                startPos.X.Scale, startPos.X.Offset + delta.X,
-                startPos.Y.Scale, startPos.Y.Offset + delta.Y
-            )
+            FloatingBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
         end
     end))
-
     Library:GiveSignal(UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            if not moved and dragStart then
-                if Library.Toggle then Library.Toggle() end
-
-                -- Animação só no ícone
-                local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-                    Size = UDim2.fromScale(0.25, 0.25),
-                    Rotation = 180,
-                })
-                t1:Play()
-                t1.Completed:Connect(function()
-                    local t2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                        Size = UDim2.fromScale(0.7, 0.7),
-                        Rotation = 0,
-                    })
-                    t2:Play()
-                end)
-            end
-            dragStart = nil
-            startPos = nil
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+        if dragStart and not moved then
+            Library:Toggle()
+            local t = TweenService:Create(FloatingIcon, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                Size = UDim2.fromScale(0.35, 0.35), Rotation = 160
+            })
+            t:Play()
+            t.Completed:Once(function()
+                TweenService:Create(FloatingIcon, TweenInfo.new(0.3, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), {
+                    Size = UDim2.fromScale(0.72, 0.72), Rotation = 0
+                }):Play()
+            end)
         end
+        dragStart, startPos = nil, nil
     end))
-
-    Library.FloatingButton = FloatingBtn
-    Library.FloatingIcon = FloatingIcon
 end
 
+-- ============================================================
+-- JANELA RECOLHE PARA O BOTAO E VOLTA DELE
+-- ============================================================
+do
+    local BaseToggle = Library.Toggle
+    local Busy = false
+    local OriginalSize, OriginalPosition
+    Library.Toggle = function(Value)
+        local Main = Library.ScreenGui and Library.ScreenGui:FindFirstChild("Main")
+        local Open = if typeof(Value) == "boolean" then Value else not Library.Toggled
+        if not Main or Busy then return BaseToggle(Value) end
+        if Open then
+            OriginalSize = OriginalSize or Main.Size
+            OriginalPosition = OriginalPosition or Main.Position
+            BaseToggle(true)
+            task.defer(function()
+                if not Main.Parent or not Library.FloatingButton then return end
+                local p = Library.FloatingButton.AbsolutePosition + Library.FloatingButton.AbsoluteSize / 2
+                Main.AnchorPoint = Vector2.new(0.5, 0.5)
+                Main.Position = UDim2.fromOffset(p.X, p.Y)
+                Main.Size = UDim2.fromOffset(20, 20)
+                Main.Rotation = -8
+                Main.BackgroundTransparency = 0.3
+                TweenService:Create(Main, TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    Position = OriginalPosition, Size = OriginalSize, Rotation = 0, BackgroundTransparency = 0
+                }):Play()
+                task.delay(0.44, function()
+                    if Main and Main.Parent then Main.AnchorPoint = Vector2.new(0, 0) end
+                end)
+            end)
+        else
+            if not Main.Visible then return BaseToggle(false) end
+            Busy = true
+            OriginalSize = OriginalSize or Main.Size
+            OriginalPosition = OriginalPosition or Main.Position
+            local p = Library.FloatingButton and (Library.FloatingButton.AbsolutePosition + Library.FloatingButton.AbsoluteSize / 2)
+            if not p then Busy = false return BaseToggle(false) end
+            Main.AnchorPoint = Vector2.new(0.5, 0.5)
+            local tween = TweenService:Create(Main, TweenInfo.new(0.36, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                Position = UDim2.fromOffset(p.X, p.Y), Size = UDim2.fromOffset(16, 16),
+                Rotation = 9, BackgroundTransparency = 0.45
+            })
+            tween:Play()
+            tween.Completed:Once(function()
+                if Main and Main.Parent then
+                    Main.Rotation = 0
+                    Main.BackgroundTransparency = 0
+                    Main.Size = OriginalSize
+                    Main.Position = OriginalPosition
+                    Main.AnchorPoint = Vector2.new(0, 0)
+                    BaseToggle(false)
+                end
+                Busy = false
+            end)
+        end
+    end
+end
 return Library
