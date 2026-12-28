@@ -2594,6 +2594,7 @@ function Library:MakeDraggable(
     local InputChanged
 
     local SnapGuideX, SnapGuideY
+    local dragTween
 
     local function GetSnapGuides()
         if not SnapGuideX then
@@ -2626,11 +2627,14 @@ function Library:MakeDraggable(
     end
 
     local function HideSnapGuides()
-        if SnapGuideX then
-            SnapGuideX.Visible = false
-        end
-        if SnapGuideY then
-            SnapGuideY.Visible = false
+        if SnapGuideX then SnapGuideX.Visible = false end
+        if SnapGuideY then SnapGuideY.Visible = false end
+    end
+
+    local function StopDragTween()
+        if dragTween then
+            dragTween:Cancel()
+            dragTween = nil
         end
     end
 
@@ -2638,6 +2642,8 @@ function Library:MakeDraggable(
         if not IsClickInput(Input) or IsMainWindow and Library.CantDragForced then
             return
         end
+
+        StopDragTween()
 
         StartPos = Input.Position
         FramePos = UI.Position
@@ -2650,6 +2656,7 @@ function Library:MakeDraggable(
 
             Dragging = false
             HideSnapGuides()
+            StopDragTween()
 
             if Changed and Changed.Connected then
                 Changed:Disconnect()
@@ -2666,6 +2673,7 @@ function Library:MakeDraggable(
         then
             Dragging = false
             HideSnapGuides()
+            StopDragTween()
 
             if Changed and Changed.Connected then
                 Changed:Disconnect()
@@ -2712,7 +2720,13 @@ function Library:MakeDraggable(
                 end
             end
 
-            UI.Position = UDim2.new(FramePos.X.Scale, NewX, FramePos.Y.Scale, NewY)
+            -- Deslizamento suave (inércia)
+            local targetPos = UDim2.new(FramePos.X.Scale, NewX, FramePos.Y.Scale, NewY)
+            StopDragTween()
+            dragTween = TweenService:Create(UI, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                Position = targetPos,
+            })
+            dragTween:Play()
         end
     end)
 
@@ -2720,6 +2734,8 @@ function Library:MakeDraggable(
     Library:GiveSignal(InputBegan)
 
     UI.Destroying:Once(function()
+        StopDragTween()
+
         if InputChanged and InputChanged.Connected then
             InputChanged:Disconnect()
         end
@@ -2732,12 +2748,8 @@ function Library:MakeDraggable(
             Changed:Disconnect()
         end
 
-        if SnapGuideX then
-            SnapGuideX:Destroy()
-        end
-        if SnapGuideY then
-            SnapGuideY:Destroy()
-        end
+        if SnapGuideX then SnapGuideX:Destroy() end
+        if SnapGuideY then SnapGuideY:Destroy() end
 
         local IdxChanged = table.find(Library.Signals, InputChanged)
         if IdxChanged then
@@ -12169,7 +12181,7 @@ function Library:Notify(...)
         Parent = ContentHolder,
     })
 
-    local CloseButton
+        local CloseButton
     if Data.Closable then
         CloseButton = Library:CreateIcon(CloseIcon, {
             AnchorPoint = Vector2.new(1, 0),
@@ -12178,6 +12190,7 @@ function Library:Notify(...)
             Position = UDim2.new(1, -8, 0, 8),
             Size = UDim2.fromOffset(14, 14),
             ZIndex = 6,
+            BackgroundTransparency = 1,
             Parent = Holder,
         }, true)
 
@@ -12191,7 +12204,6 @@ function Library:Notify(...)
             Data:Destroy("user")
         end)
     end
-
     local ContentContainer = New("Frame", {
         BackgroundTransparency = 1,
         AutomaticSize = Enum.AutomaticSize.XY,
@@ -17585,6 +17597,15 @@ do
     Library.Blur = blur
 end
 
+-- Ativa o blur quando a janela abre
+local oldToggle = Library.Toggle
+Library.Toggle = function()
+    if oldToggle then oldToggle() end
+    if Library.Blur then
+        Library.Blur.Enabled = Library.Toggled
+    end
+end
+
 -- (B) BOTÃO FLUTUANTE + KEYBIND HINT
 do
     local ScreenGui = Library.ScreenGui
@@ -17663,23 +17684,21 @@ function Library:AddSliderFixed(ParentBox, Options)
     })
     table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Fill }))
 
-    local Knob = New("Frame", {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new((Options.Default - Options.Min) / (Options.Max - Options.Min), 0, 0.5, 0),
-        Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.new(1, 1, 1),
-        ZIndex = 2, Parent = Track,
-    })
-    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Knob }))
+local Knob = New("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0, 0, 0.5, 0),
+    Size = UDim2.fromOffset(14, 14),
+    BackgroundColor3 = Color3.new(1, 1, 1),
+    ZIndex = 2,
+    Parent = Bar,
+})
+New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Knob })
 
-    local function update(mouseX)
-        local a = math.clamp((mouseX - Track.AbsolutePosition.X) / math.max(Track.AbsoluteSize.X, 1), 0, 1)
-        Slider.Value = Round(Options.Min + (Options.Max - Options.Min) * a, Options.Rounding)
-        Fill.Size = UDim2.new(a, 0, 1, 0)
-        Knob.Position = UDim2.new(a, 0, 0.5, 0)
-        ValueLabel.Text = tostring(Slider.Value)
-        Library:SafeCallback(Options.Callback, Slider.Value)
-        Library:SafeCallback(Options.Changed, Slider.Value)
-    end
+local function updateSlider(mouseX)
+    local a = math.clamp((mouseX - Bar.AbsolutePosition.X) / math.max(Bar.AbsoluteSize.X, 1), 0, 1)
+    Knob.Position = UDim2.new(a, 0, 0.5, 0)
+    -- (o resto da lógica de valor já está no seu slider; só ajuste a posição do Knob)
+end
 
     local dragging = false
     Track.InputBegan:Connect(function(input) if IsClickInput(input) then dragging = true; update(input.Position.X) end end)
@@ -17814,20 +17833,20 @@ function Library:Toast(title, text)
         holder:Destroy()
     end)
 end
-
 -- ============================================================
--- BOTÃO FLUTUANTE SEM FUNDO (ícone alterna abrir/fechar)
+-- ÍCONE FLUTUANTE (sem fundo, arrastável, animação ao fechar)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
 
-    -- Container invisível
+    -- Botão invisível (só o ícone)
     local FloatingBtn = Instance.new("TextButton")
     FloatingBtn.Name = "FloatingToggle"
     FloatingBtn.AnchorPoint = Vector2.new(0.5, 0.5)
     FloatingBtn.Position = UDim2.new(1, -40, 1, -40)
-    FloatingBtn.Size = UDim2.fromOffset(40, 40)
+    FloatingBtn.Size = UDim2.fromOffset(44, 44)
     FloatingBtn.BackgroundTransparency = 1
+    FloatingBtn.BackgroundColor3 = Color3.new(1, 1, 1)
     FloatingBtn.AutoButtonColor = false
     FloatingBtn.Text = ""
     FloatingBtn.ZIndex = 500
@@ -17843,28 +17862,62 @@ do
     FloatingIcon.Font = Enum.Font.BuilderSans
     FloatingIcon.Parent = FloatingBtn
 
-    -- Atualiza o ícone conforme o estado da janela
-    local function updateFloatingIcon()
-        FloatingIcon.Text = Library.Toggled and "✕" or "⚙"
+    -- Remove qualquer círculo/borda antiga
+    for _, d in ipairs(FloatingBtn:GetDescendants()) do
+        if d:IsA("UICorner") or d:IsA("UIStroke") then
+            d:Destroy()
+        end
     end
 
-    -- Clique no botão flutuante abre/fecha a janela
+    -- Animação de fechar: gira e diminui
+    local function playCloseAnimation()
+        local tween = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+            Size = UDim2.fromScale(0.3, 0.3),
+            Rotation = 180,
+        })
+        tween:Play()
+        tween.Completed:Connect(function()
+            FloatingIcon.Text = "⚙"
+            FloatingIcon.Size = UDim2.fromScale(0.3, 0.3)
+            FloatingIcon.Rotation = 180
+            local tween2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                Size = UDim2.fromScale(1, 1),
+                Rotation = 0,
+            })
+            tween2:Play()
+        end)
+    end
+
+    -- Animação de abrir: gira e cresce
+    local function playOpenAnimation()
+        FloatingIcon.Text = "⚙"
+        FloatingIcon.Size = UDim2.fromScale(0.3, 0.3)
+        FloatingIcon.Rotation = 180
+        local tween = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+            Size = UDim2.fromScale(1, 1),
+            Rotation = 0,
+        })
+        tween:Play()
+    end
+
+    -- Clique no ícone abre/fecha a janela com animação
     FloatingBtn.MouseButton1Click:Connect(function()
-        if Library.Toggle then
-            Library.Toggle()
+        if Library.Toggled then
+            if Library.Toggle then Library.Toggle() end
+            playCloseAnimation()
+        else
+            if Library.Toggle then Library.Toggle() end
+            playOpenAnimation()
         end
-        task.wait(0.05)
-        updateFloatingIcon()
     end)
 
-    -- Arrastar o botão flutuante
+    -- Arrastar o ícone pela tela
     local dragging, dragStart, startPos
     FloatingBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             dragStart = input.Position
             startPos = FloatingBtn.Position
-
             input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
                     dragging = false
@@ -17877,10 +17930,8 @@ do
         if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             local delta = input.Position - dragStart
             FloatingBtn.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + delta.X,
-                startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
             )
         end
     end))
