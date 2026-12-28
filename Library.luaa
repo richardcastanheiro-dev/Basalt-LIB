@@ -8773,12 +8773,12 @@ do
         local DisplayLabel = New("TextLabel", {
             FontFace = "Mono",
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, -12, 1, -2),
-            Position = UDim2.fromOffset(6, -1),
+            Size = UDim2.new(1, -16, 1, -8),
+            Position = UDim2.fromOffset(8, -4),
             Text = "",
             TextYAlignment = Enum.TextYAlignment.Center,
             TextSize = math.max(10, Style.Small - 1),
-            ZIndex = Bar.ZIndex + 2,
+            ZIndex = Bar.ZIndex + 3,
             Parent = Bar,
         })
         New("UIStroke", {
@@ -8814,7 +8814,7 @@ do
             BackgroundColor3 = "OutlineColor",
             BackgroundTransparency = 0,
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 8, 1, -3),
+            Position = UDim2.new(0, 8, 1, -2),
             Size = UDim2.new(1, -16, 0, 2),
             ClipsDescendants = true,
             ZIndex = Bar.ZIndex + 1,
@@ -17932,7 +17932,7 @@ local function InstallBasaltExtras(Window)
         if Busy then return end
 
         if not MainFrame.Parent or not Button.Parent then
-            return BaseToggle(self, Value)
+            return BaseWindowToggle(self, Value)
         end
 
         if opening == Library.Toggled and MainFrame.Visible == opening then
@@ -17940,6 +17940,12 @@ local function InstallBasaltExtras(Window)
         end
 
         Busy = true
+        -- Mantem a ScreenGui acima do jogo durante toda a animacao de abrir/fechar.
+        pcall(function()
+            ScreenGui.DisplayOrder = math.max(ScreenGui.DisplayOrder, 10000)
+            ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+            MainFrame.Visible = true
+        end)
         local geometry = captureWindowGeometry()
         local buttonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
         local buttonPoint = toParentPoint(MainFrame, buttonCenter)
