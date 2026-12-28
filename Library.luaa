@@ -12939,13 +12939,13 @@ function Library:CreateWindow(WindowInfo)
                 })
             end
         else
-                            else
+                                  else
             WindowIcon = New("TextLabel", {
                 BackgroundTransparency = 1,
                 Size = WindowInfo.IconSize,
                 Text = WindowInfo.Title:sub(1, 1),
                 TextScaled = true,
-                Visible = true, -- ✅ visível desde o início
+                Visible = true,
                 Parent = TitleHolder,
             })
         end
@@ -12960,6 +12960,9 @@ function Library:CreateWindow(WindowInfo)
             TextYAlignment = WindowInfo.Subtitle ~= "" and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center,
             Parent = TitleHolder,
         })
+
+        -- Garante que a barra de título corte qualquer ícone/texto que passe do limite
+        TitleHolder.ClipsDescendants = true
 
         RefreshWindowTitleSize = function()
             local IconWidth = 0
