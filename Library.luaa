@@ -17574,7 +17574,6 @@ do
     local Lighting = game:GetService("Lighting")
     local blur = Instance.new("BlurEffect")
     blur.Size = 18
-    blur.Transparency = 0.4
     blur.Enabled = false
     blur.Parent = Lighting
     Library.Blur = blur
