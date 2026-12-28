@@ -12124,6 +12124,19 @@ function Library:Notify(...)
         Data.SoundId = select(3, ...)
         Data.Volume = select(4, ...) or 3
     end
+    -- Impede que o aviso de Line Lag seja duplicado enquanto ainda estiver ativo.
+    local notificationText = (tostring(Data.Title or "") .. " " .. tostring(Data.Description or "")):lower():gsub("[^%w]", "")
+    if notificationText:find("linelag", 1, true) then
+        for _, existingData in pairs(Library.Notifications) do
+            if existingData and not existingData.Destroyed then
+                local existingText = (tostring(existingData.Title or "") .. " " .. tostring(existingData.Description or "")):lower():gsub("[^%w]", "")
+                if existingText:find("linelag", 1, true) then
+                    return existingData
+                end
+            end
+        end
+    end
+
     Data.Destroyed = false
 
     local DeletedInstance = false
@@ -17797,6 +17810,15 @@ local function InstallBasaltExtras(Window)
                 table.remove(activeToasts, index)
             end
         end
+        local incomingToastText = (tostring(title or "") .. " " .. tostring(message or "")):lower():gsub("[^%w]", "")
+        if incomingToastText:find("linelag", 1, true) then
+            for _, existingToast in ipairs(activeToasts) do
+                local existingToastText = existingToast and existingToast:GetAttribute("ToastText") or ""
+                if existingToastText:find("linelag", 1, true) then
+                    return existingToast
+                end
+            end
+        end
         while #activeToasts >= 4 do
             local oldest = table.remove(activeToasts, 1)
             if oldest and oldest.Parent then oldest:Destroy() end
@@ -17812,6 +17834,7 @@ local function InstallBasaltExtras(Window)
         card.LayoutOrder = toastOrder
         card.ZIndex = 901
         card.Parent = ToastHolder
+        card:SetAttribute("ToastText", incomingToastText)
         table.insert(activeToasts, card)
 
         local corner = Instance.new("UICorner")
