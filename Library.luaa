@@ -17963,8 +17963,8 @@ local function InstallBasaltExtras(Window)
                 return a.Distance < b.Distance
             end)
 
-            local dissolveDuration = 0.34
-            local spreadDuration = 0.42
+            local dissolveDuration = 0.42
+            local spreadDuration = 0.62
             local completed = false
             local function restoreDissolve()
                 for _, item in ipairs(items) do
