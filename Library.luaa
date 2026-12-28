@@ -12960,17 +12960,16 @@ function Library:CreateWindow(WindowInfo)
             Parent = TitleHolder,
         })
 
-        if WindowInfo.Subtitle ~= "" then
-            subtitleLabel = New("TextLabel", {
-                BackgroundTransparency = 1,
-                Position = UDim2.new(0, 0, 1, -Style.Grid * 4),
-                Size = UDim2.new(1, 0, 0, Style.Grid * 4),
-                Text = WindowInfo.Subtitle,
-                TextSize = Style.Small,
-                TextColor3 = "SecondaryColor",
-                TextXAlignment = Enum.TextXAlignment.Left,
-                TextTruncate = Enum.TextTruncate.AtEnd,
-                Parent = WindowTitle,
+        -- Ícone da lib: um só, sem vazar (substitui o LogoIcon antigo)
+        if WindowInfo.ShowLogo ~= false then
+            local LogoIcon = Library:CreateIcon(WindowInfo.Icon or "moon", {
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, 10, 0.5, 0),
+                Size = UDim2.fromOffset(20, 20),
+                ImageColor3 = "FontColor",
+                ZIndex = 6,
+                ClipsDescendants = true,
+                Parent = TitleHolder,
             })
         end
 
@@ -17834,12 +17833,12 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- ÍCONE FLUTUANTE (limpo, sem fundo, sem borda, arrastável)
+-- BOTÃO FLUTUANTE — limpo, centralizado, arrastável com inércia
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
 
-    -- Remove qualquer ícone flutuante antigo
+    -- Remove qualquer botão flutuante antigo
     for _, child in ipairs(ScreenGui:GetChildren()) do
         if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then
             child:Destroy()
@@ -17849,49 +17848,58 @@ do
     local FloatingBtn = Instance.new("TextButton")
     FloatingBtn.Name = "FloatingToggle"
     FloatingBtn.AnchorPoint = Vector2.new(0.5, 0.5)
-    FloatingBtn.Position = UDim2.new(1, -40, 1, -40)
-    FloatingBtn.Size = UDim2.fromOffset(44, 44)
+    FloatingBtn.Position = UDim2.new(1, -44, 1, -44)
+    FloatingBtn.Size = UDim2.fromOffset(52, 52)
     FloatingBtn.BackgroundTransparency = 1
     FloatingBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+    FloatingBtn.BorderSizePixel = 0
     FloatingBtn.AutoButtonColor = false
     FloatingBtn.Text = ""
     FloatingBtn.ZIndex = 500
+    FloatingBtn.ClipsDescendants = true
     FloatingBtn.Parent = ScreenGui
 
+    -- Ícone centralizado (ocupa 65% do botão, nunca vaza)
     local FloatingIcon = Instance.new("TextLabel")
-    FloatingIcon.Size = UDim2.fromScale(1, 1)
+    FloatingIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+    FloatingIcon.Position = UDim2.fromScale(0.5, 0.5)
+    FloatingIcon.Size = UDim2.fromScale(0.65, 0.65)
     FloatingIcon.BackgroundTransparency = 1
     FloatingIcon.Text = "⚙"
     FloatingIcon.TextColor3 = Library.Scheme.FontColor
-    FloatingIcon.TextSize = 28
+    FloatingIcon.TextSize = 24
     FloatingIcon.Font = Enum.Font.BuilderSans
+    FloatingIcon.TextScaled = false
     FloatingIcon.Parent = FloatingBtn
 
-    -- Garante que não sobrou nenhum círculo/borda antiga
+    -- Remove qualquer borda/círculo que tenha sobrado
     for _, d in ipairs(FloatingBtn:GetDescendants()) do
         if d:IsA("UICorner") or d:IsA("UIStroke") then
             d:Destroy()
         end
     end
 
-    local function updateFloatingIcon()
-        FloatingIcon.Text = Library.Toggled and "✕" or "⚙"
-    end
+    -- Estado para animação e arrasto
+    local isDragging = false
+    local dragStart, startPos
+    local lastPos
+    local dragTween
 
     -- Clique abre/fecha com animação
     FloatingBtn.MouseButton1Click:Connect(function()
+        if isDragging then return end
+
         if Library.Toggled then
             if Library.Toggle then Library.Toggle() end
-            -- animação de fechar
             local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-                Size = UDim2.fromScale(0.3, 0.3),
+                Size = UDim2.fromScale(0.25, 0.25),
                 Rotation = 180,
             })
             t1:Play()
             t1.Completed:Connect(function()
                 FloatingIcon.Text = "⚙"
                 local t2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                    Size = UDim2.fromScale(1, 1),
+                    Size = UDim2.fromScale(0.65, 0.65),
                     Rotation = 0,
                 })
                 t2:Play()
@@ -17899,38 +17907,63 @@ do
         else
             if Library.Toggle then Library.Toggle() end
             FloatingIcon.Text = "⚙"
-            FloatingIcon.Size = UDim2.fromScale(0.3, 0.3)
+            FloatingIcon.Size = UDim2.fromScale(0.25, 0.25)
             FloatingIcon.Rotation = 180
             local t = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                Size = UDim2.fromScale(1, 1),
+                Size = UDim2.fromScale(0.65, 0.65),
                 Rotation = 0,
             })
             t:Play()
         end
     end)
 
-    -- Arrastar o ícone (suave, sem borda)
-    local dragging, dragStart, startPos
+    -- Arrasto com inércia (deslizando)
     FloatingBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
+            isDragging = false
             dragStart = input.Position
             startPos = FloatingBtn.Position
+            lastPos = startPos
+
             input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
+                    if isDragging and dragTween then
+                        dragTween:Cancel()
+                        dragTween = nil
+                    end
+                    isDragging = false
                 end
             end)
         end
     end)
 
     Library:GiveSignal(UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        if (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) and dragStart then
             local delta = input.Position - dragStart
-            FloatingBtn.Position = UDim2.new(
-                startPos.X.Scale, startPos.X.Offset + delta.X,
-                startPos.Y.Scale, startPos.Y.Offset + delta.Y
-            )
+            if delta.Magnitude > 4 then
+                isDragging = true
+            end
+            if isDragging then
+                local targetPos = UDim2.new(
+                    startPos.X.Scale, startPos.X.Offset + delta.X,
+                    startPos.Y.Scale, startPos.Y.Offset + delta.Y
+                )
+                if dragTween then dragTween:Cancel() end
+                dragTween = TweenService:Create(FloatingBtn, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                    Position = targetPos,
+                })
+                dragTween:Play()
+            end
+        end
+    end))
+
+    Library:GiveSignal(UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragStart = nil
+            if dragTween then
+                dragTween:Cancel()
+                dragTween = nil
+            end
         end
     end))
 
