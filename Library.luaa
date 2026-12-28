@@ -12939,7 +12939,6 @@ function Library:CreateWindow(WindowInfo)
                 })
             end
         else
-                        
             WindowIcon = New("TextLabel", {
                 BackgroundTransparency = 1,
                 Size = WindowInfo.IconSize,
