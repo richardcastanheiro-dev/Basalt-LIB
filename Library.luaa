@@ -17699,6 +17699,29 @@ local function InstallBasaltExtras(Window)
     -- O botao nunca e movido pela animacao.
     local BaseToggle = Library.Toggle
     local Busy = false
+
+    -- Usa a visibilidade original sem iniciar uma segunda animacao de fade.
+    -- A animacao de movimento abaixo fica responsavel por abrir e fechar a janela.
+    local function SetBaseVisibility(value)
+        local animations = Library.Animations
+        local previousToggleAnimation
+        if type(animations) == "table" then
+            previousToggleAnimation = animations.ToggleWindow
+            animations.ToggleWindow = false
+        end
+
+        local ok, result = pcall(BaseToggle, Library, value)
+
+        if type(animations) == "table" then
+            animations.ToggleWindow = previousToggleAnimation
+        end
+
+        if not ok then
+            error(result, 0)
+        end
+        return result
+    end
+
     local Saved = {
         Size = MainFrame.Size,
         Position = MainFrame.Position,
@@ -17741,7 +17764,7 @@ local function InstallBasaltExtras(Window)
 
         if opening then
             -- Primeiro torna a janela visivel; depois parte exatamente do botao.
-            BaseToggle(self, true)
+            SetBaseVisibility(true)
             if not MainFrame.Parent then Busy = false return end
 
             local startPoint = toParentPoint(MainFrame, buttonCenter)
@@ -17779,7 +17802,7 @@ local function InstallBasaltExtras(Window)
             tween:Play()
             tween.Completed:Once(function(state)
                 if MainFrame.Parent then
-                    BaseToggle(self, false)
+                    SetBaseVisibility(false)
                     restoreWindowGeometry()
                 end
                 Busy = false
