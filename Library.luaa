@@ -421,7 +421,7 @@ local Templates = {
         Window = {
         Title = "Basalt",
         CornerMarks = true,
-        ShowLogo = true,
+        ShowLogo = false,
         ActiveMarker = true,
         Subtitle = "",
         Pattern = "None",
@@ -17834,12 +17834,18 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- ÍCONE FLUTUANTE (sem fundo, arrastável, animação ao fechar)
+-- ÍCONE FLUTUANTE (limpo, sem fundo, sem borda, arrastável)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
 
-    -- Botão invisível (só o ícone)
+    -- Remove qualquer ícone flutuante antigo
+    for _, child in ipairs(ScreenGui:GetChildren()) do
+        if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then
+            child:Destroy()
+        end
+    end
+
     local FloatingBtn = Instance.new("TextButton")
     FloatingBtn.Name = "FloatingToggle"
     FloatingBtn.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -17852,7 +17858,6 @@ do
     FloatingBtn.ZIndex = 500
     FloatingBtn.Parent = ScreenGui
 
-    -- Ícone (sem fundo)
     local FloatingIcon = Instance.new("TextLabel")
     FloatingIcon.Size = UDim2.fromScale(1, 1)
     FloatingIcon.BackgroundTransparency = 1
@@ -17862,56 +17867,49 @@ do
     FloatingIcon.Font = Enum.Font.BuilderSans
     FloatingIcon.Parent = FloatingBtn
 
-    -- Remove qualquer círculo/borda antiga
+    -- Garante que não sobrou nenhum círculo/borda antiga
     for _, d in ipairs(FloatingBtn:GetDescendants()) do
         if d:IsA("UICorner") or d:IsA("UIStroke") then
             d:Destroy()
         end
     end
 
-    -- Animação de fechar: gira e diminui
-    local function playCloseAnimation()
-        local tween = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-            Size = UDim2.fromScale(0.3, 0.3),
-            Rotation = 180,
-        })
-        tween:Play()
-        tween.Completed:Connect(function()
-            FloatingIcon.Text = "⚙"
-            FloatingIcon.Size = UDim2.fromScale(0.3, 0.3)
-            FloatingIcon.Rotation = 180
-            local tween2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                Size = UDim2.fromScale(1, 1),
-                Rotation = 0,
-            })
-            tween2:Play()
-        end)
+    local function updateFloatingIcon()
+        FloatingIcon.Text = Library.Toggled and "✕" or "⚙"
     end
 
-    -- Animação de abrir: gira e cresce
-    local function playOpenAnimation()
-        FloatingIcon.Text = "⚙"
-        FloatingIcon.Size = UDim2.fromScale(0.3, 0.3)
-        FloatingIcon.Rotation = 180
-        local tween = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-            Size = UDim2.fromScale(1, 1),
-            Rotation = 0,
-        })
-        tween:Play()
-    end
-
-    -- Clique no ícone abre/fecha a janela com animação
+    -- Clique abre/fecha com animação
     FloatingBtn.MouseButton1Click:Connect(function()
         if Library.Toggled then
             if Library.Toggle then Library.Toggle() end
-            playCloseAnimation()
+            -- animação de fechar
+            local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                Size = UDim2.fromScale(0.3, 0.3),
+                Rotation = 180,
+            })
+            t1:Play()
+            t1.Completed:Connect(function()
+                FloatingIcon.Text = "⚙"
+                local t2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    Size = UDim2.fromScale(1, 1),
+                    Rotation = 0,
+                })
+                t2:Play()
+            end)
         else
             if Library.Toggle then Library.Toggle() end
-            playOpenAnimation()
+            FloatingIcon.Text = "⚙"
+            FloatingIcon.Size = UDim2.fromScale(0.3, 0.3)
+            FloatingIcon.Rotation = 180
+            local t = TweenService:Create(FloatingIcon, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                Size = UDim2.fromScale(1, 1),
+                Rotation = 0,
+            })
+            t:Play()
         end
     end)
 
-    -- Arrastar o ícone pela tela
+    -- Arrastar o ícone (suave, sem borda)
     local dragging, dragStart, startPos
     FloatingBtn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
