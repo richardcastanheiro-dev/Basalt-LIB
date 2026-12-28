@@ -8709,7 +8709,7 @@ do
             Destroyed = false,
 
             Text = Info.Text,
-            Value = Info.Default,
+            Value = math.clamp(Round(Info.Default, Info.Rounding), Info.Min, Info.Max),
 
             Min = Info.Min,
             Max = Info.Max,
@@ -8880,6 +8880,15 @@ do
 
         local fillTween
         local draggingFill = false
+
+        local function FormatSliderNumber(Value)
+            if Slider.Rounding > 0 then
+                return string.format("%." .. Slider.Rounding .. "f", Value)
+            end
+
+            return string.format("%.0f", Value)
+        end
+
         function Slider:Display()
             if Library.Unloaded then
                 return
@@ -8895,17 +8904,17 @@ do
             else
                 if Info.Compact then
                     DisplayLabel.Text =
-                        string.format("%s: %s%s%s", Slider.Text, Slider.Prefix, Slider.Value, Slider.Suffix)
+                        string.format("%s: %s%s%s", Slider.Text, Slider.Prefix, FormatSliderNumber(Slider.Value), Slider.Suffix)
                 elseif Info.HideMax then
-                    DisplayLabel.Text = string.format("%s%s%s", Slider.Prefix, Slider.Value, Slider.Suffix)
+                    DisplayLabel.Text = string.format("%s%s%s", Slider.Prefix, FormatSliderNumber(Slider.Value), Slider.Suffix)
                 else
                     DisplayLabel.Text = string.format(
                         "%s%s%s/%s%s%s",
                         Slider.Prefix,
-                        Slider.Value,
+                        FormatSliderNumber(Slider.Value),
                         Slider.Suffix,
                         Slider.Prefix,
-                        Slider.Max,
+                        FormatSliderNumber(Slider.Max),
                         Slider.Suffix
                     )
                 end
@@ -9061,7 +9070,7 @@ do
                 end
 
                 if IsRightClick or IsDoubleTap then
-                    InputTextBox.Text = tostring(Slider.Value)
+                    InputTextBox.Text = FormatSliderNumber(Slider.Value)
                     InputTextBox.Visible = true
                     DisplayLabel.Visible = false
 
@@ -17880,18 +17889,16 @@ local function InstallBasaltExtras(Window)
 
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
             MainFrame.Position = UDim2.fromOffset(startPoint.X, startPoint.Y)
-            MainFrame.Size = UDim2.fromOffset(18, 18)
-            MainFrame.Rotation = geometry.Rotation - 4
-            MainFrame.BackgroundTransparency = math.max(geometry.BackgroundTransparency, 0.2)
+            -- Mantem o tamanho original desde o inicio; somente a posicao e animada.
+            MainFrame.Size = geometry.Size
+            MainFrame.Rotation = geometry.Rotation
+            MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
 
             local tween = TweenService:Create(
                 MainFrame,
                 OpenTweenInfo,
                 {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
-                    Size = geometry.Size,
-                    Rotation = geometry.Rotation,
-                    BackgroundTransparency = geometry.BackgroundTransparency,
                 }
             )
 
