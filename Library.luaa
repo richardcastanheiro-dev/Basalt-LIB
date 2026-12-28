@@ -17724,7 +17724,12 @@ local function InstallBasaltExtras(Window)
     end
 
     Library.Toggle = function(self, Value)
-        local opening = typeof(Value) == "boolean" and Value or not Library.Toggled
+        local opening
+        if typeof(Value) == "boolean" then
+            opening = Value
+        else
+            opening = not Library.Toggled
+        end
         if Busy then return end
         if not MainFrame.Parent or not Button.Parent then
             return BaseToggle(self, Value)
