@@ -17823,7 +17823,7 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- BOTÃO FLUTUANTE ÚNICO (sem fundo, arrastável, animação)
+-- BOTÃO FLUTUANTE ÚNICO + ANIMAÇÃO DA JANELA (corrigido)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
@@ -17892,9 +17892,17 @@ do
     Library:GiveSignal(UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             if not moved and dragStart then
-                if Library.Toggled then
-                    local main = Library.Window and Library.Window.MainFrame
-                    if main then
+                local main = Library.Window and Library.Window.MainFrame
+
+                -- Garante que o tamanho/posição originais sejam salvos antes da primeira animação
+                if main and not main._OriginalSize then
+                    main._OriginalSize = main.Size
+                    main._OriginalPosition = main.Position
+                end
+
+                if main then
+                    if Library.Toggled then
+                        -- Fecha: encolhe até o botão
                         local targetPos = FloatingBtn.AbsolutePosition
                         local tw = TweenService:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
                             Size = UDim2.fromOffset(0, 0),
@@ -17906,47 +17914,45 @@ do
                             if Library.Toggle then Library.Toggle() end
                         end)
                     else
+                        -- Abre: cresce do botão até o tamanho original
                         if Library.Toggle then Library.Toggle() end
-                    end
-
-                    local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
-                        Size = UDim2.fromScale(0.25, 0.25),
-                        Rotation = 180,
-                    })
-                    t1:Play()
-                    t1.Completed:Connect(function()
-                        local t2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                            Size = UDim2.fromScale(0.7, 0.7),
-                            Rotation = 0,
-                        })
-                        t2:Play()
-                    end)
-                else
-                    if Library.Toggle then Library.Toggle() end
-                    local main = Library.Window and Library.Window.MainFrame
-                    if main then
                         local startPos = FloatingBtn.AbsolutePosition
-                        local finalSize = main.Size
-                        local finalPos = main.Position
                         main.Size = UDim2.fromOffset(0, 0)
                         main.Position = UDim2.fromOffset(startPos.X, startPos.Y)
                         main.BackgroundTransparency = 1
                         main.Visible = true
                         TweenService:Create(main, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-                            Size = finalSize,
-                            Position = finalPos,
+                            Size = main._OriginalSize,
+                            Position = main._OriginalPosition,
                             BackgroundTransparency = Library.Scheme.GlassTransparency or 0.10,
                         }):Play()
                     end
+                else
+                    if Library.Toggle then Library.Toggle() end
+                end
 
-                    FloatingIcon.Size = UDim2.fromScale(0.25, 0.25)
-                    FloatingIcon.Rotation = 180
-                    local t = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                    -- Salva o tamanho/posição originais do MainFrame (executa 1x ao carregar a lib)
+    task.defer(function()
+        local main = Library.Window and Library.Window.MainFrame
+        if main and not main._OriginalSize then
+            main._OriginalSize = main.Size
+            main._OriginalPosition = main.Position
+        end
+    end)
+
+                -- Animação do ícone (gira e diminui/volta)
+                local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                    Size = UDim2.fromScale(0.25, 0.25),
+                    Rotation = 180,
+                })
+                t1:Play()
+                t1.Completed:Connect(function()
+                    local t2 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
                         Size = UDim2.fromScale(0.7, 0.7),
                         Rotation = 0,
                     })
-                    t:Play()
-                end
+                    t2:Play()
+                end)
             end
             dragStart = nil
             startPos = nil
@@ -17956,5 +17962,5 @@ do
     Library.FloatingButton = FloatingBtn
     Library.FloatingIcon = FloatingIcon
 end
-return Library
 
+return Library
