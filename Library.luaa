@@ -17865,6 +17865,15 @@ do
         end
     end
 
+    -- Salva o tamanho/posição originais do MainFrame assim que existir
+    task.defer(function()
+        local main = Library.Window and Library.Window.MainFrame
+        if main and not main._OriginalSize then
+            main._OriginalSize = main.Size
+            main._OriginalPosition = main.Position
+        end
+    end)
+
     local dragStart, startPos, moved = nil, nil, false
 
     FloatingBtn.InputBegan:Connect(function(input)
@@ -17894,7 +17903,7 @@ do
             if not moved and dragStart then
                 local main = Library.Window and Library.Window.MainFrame
 
-                -- Garante que o tamanho/posição originais sejam salvos antes da primeira animação
+                -- Garante o original no primeiro clique
                 if main and not main._OriginalSize then
                     main._OriginalSize = main.Size
                     main._OriginalPosition = main.Position
@@ -17931,16 +17940,7 @@ do
                     if Library.Toggle then Library.Toggle() end
                 end
 
-                    -- Salva o tamanho/posição originais do MainFrame (executa 1x ao carregar a lib)
-    task.defer(function()
-        local main = Library.Window and Library.Window.MainFrame
-        if main and not main._OriginalSize then
-            main._OriginalSize = main.Size
-            main._OriginalPosition = main.Position
-        end
-    end)
-
-                -- Animação do ícone (gira e diminui/volta)
+                -- Animação do ícone
                 local t1 = TweenService:Create(FloatingIcon, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
                     Size = UDim2.fromScale(0.25, 0.25),
                     Rotation = 180,
