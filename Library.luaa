@@ -8773,9 +8773,10 @@ do
         local DisplayLabel = New("TextLabel", {
             FontFace = "Mono",
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, 0, 0, 12),
-            Position = UDim2.fromOffset(0, 5),
+            Size = UDim2.fromScale(1, 1),
+            Position = UDim2.fromOffset(0, 0),
             Text = "",
+            TextYAlignment = Enum.TextYAlignment.Center,
             TextSize = Style.Small,
             ZIndex = Bar.ZIndex + 2,
             Parent = Bar,
@@ -8813,7 +8814,7 @@ do
             BackgroundColor3 = "OutlineColor",
             BackgroundTransparency = 0,
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 8, 1, -2),
+            Position = UDim2.new(0, 8, 1, -3),
             Size = UDim2.new(1, -16, 0, 2),
             ClipsDescendants = true,
             ZIndex = Bar.ZIndex + 1,
@@ -17667,6 +17668,7 @@ local function InstallBasaltExtras(Window)
     -- Mantém o botão acima da janela e dos elementos internos durante o efeito.
     pcall(function()
         ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+        ScreenGui.DisplayOrder = math.max(ScreenGui.DisplayOrder, 10000)
     end)
 
     local Logo = Instance.new("ImageLabel")
@@ -17676,6 +17678,8 @@ local function InstallBasaltExtras(Window)
     Logo.Size = UDim2.fromScale(1, 1)
     Logo.BackgroundTransparency = 1
     Logo.Image = ""
+    Logo.ImageTransparency = 0
+    Logo.Visible = true
     Logo.ScaleType = Enum.ScaleType.Fit
     Logo.ZIndex = 901
     Logo.Parent = Button
@@ -17700,7 +17704,7 @@ local function InstallBasaltExtras(Window)
             fallback.Name = "LogoFallback"
             fallback.Size = UDim2.fromScale(1, 1)
             fallback.BackgroundTransparency = 1
-            fallback.Text = "B"
+            fallback.Text = "V"
             fallback.TextColor3 = Library.Scheme.AccentColor
             fallback.TextSize = 30
             fallback.Font = Enum.Font.GothamBold
@@ -17819,10 +17823,15 @@ local function InstallBasaltExtras(Window)
 
     -- UIScale recolhe a janela inteira como uma única peça, incluindo todos
     -- os controles, sem deixar os filhos espalhados atrás do jogo.
-    local ToggleScale = Instance.new("UIScale")
-    ToggleScale.Name = "BasaltToggleScale"
-    ToggleScale.Scale = 1
-    ToggleScale.Parent = MainFrame
+    -- Reutiliza a escala original da janela (DPI/mobile); não cria uma
+    -- segunda UIScale, que alteraria o tamanho e o alinhamento dos controles.
+    local ToggleScale = MainFrame:FindFirstChildWhichIsA("UIScale")
+    if not ToggleScale then
+        ToggleScale = Instance.new("UIScale")
+        ToggleScale.Name = "BasaltToggleScale"
+        ToggleScale.Scale = 1
+        ToggleScale.Parent = MainFrame
+    end
 
     local function toParentPoint(guiObject, absolutePoint)
         local parent = guiObject.Parent
@@ -17887,7 +17896,7 @@ local function InstallBasaltExtras(Window)
         local buttonPoint = toParentPoint(MainFrame, buttonCenter)
         local normalPoint = toParentPoint(MainFrame, geometry.AbsoluteCenter)
         local normalSize = LastWindowSize or geometry.Size
-        local normalScale = 1
+        local normalScale = ToggleScale.Scale
 
         MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
         MainFrame.Size = normalSize
@@ -17908,7 +17917,7 @@ local function InstallBasaltExtras(Window)
             end
 
             -- Abre no botão e cresce como uma única janela, sem separar os filhos.
-            ToggleScale.Scale = 0.02
+            ToggleScale.Scale = normalScale * 0.02
             MainFrame.Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y)
             MainFrame.Rotation = geometry.Rotation
             MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
@@ -17941,7 +17950,7 @@ local function InstallBasaltExtras(Window)
             local tween = TweenService:Create(
                 ToggleScale,
                 TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
-                {Scale = 0.02}
+                {Scale = normalScale * 0.02}
             )
             local positionTween = TweenService:Create(
                 MainFrame,
