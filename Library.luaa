@@ -17676,7 +17676,7 @@ local function InstallBasaltExtras(Window)
     Logo.BackgroundTransparency = 1
     Logo.Image = ""
     Logo.ScaleType = Enum.ScaleType.Fit
-    Logo.ZIndex = 801
+    Logo.ZIndex = 901
     Logo.Parent = Button
 
     Library.FloatingButton = Button
@@ -17703,7 +17703,7 @@ local function InstallBasaltExtras(Window)
             fallback.TextColor3 = Library.Scheme.AccentColor
             fallback.TextSize = 30
             fallback.Font = Enum.Font.GothamBold
-            fallback.ZIndex = 802
+            fallback.ZIndex = 902
             fallback.Parent = Button
         end
     end)
@@ -18054,7 +18054,7 @@ local function InstallBasaltExtras(Window)
     ToastHolder.Size = UDim2.new(0, 280, 1, -28)
     ToastHolder.BackgroundTransparency = 1
     ToastHolder.BorderSizePixel = 0
-    ToastHolder.ZIndex = 900
+    ToastHolder.ZIndex = 950
     ToastHolder.Parent = ScreenGui
 
     local Layout = Instance.new("UIListLayout")
@@ -18096,7 +18096,7 @@ local function InstallBasaltExtras(Window)
         card.BackgroundTransparency = 1
         card.BorderSizePixel = 0
         card.LayoutOrder = toastOrder
-        card.ZIndex = 901
+        card.ZIndex = 951
         card.Parent = ToastHolder
         card:SetAttribute("ToastText", incomingToastText)
         table.insert(activeToasts, card)
@@ -18121,7 +18121,7 @@ local function InstallBasaltExtras(Window)
         titleLabel.Font = Enum.Font.GothamBold
         titleLabel.TextXAlignment = Enum.TextXAlignment.Left
         titleLabel.TextTransparency = 1
-        titleLabel.ZIndex = 902
+        titleLabel.ZIndex = 952
         titleLabel.Parent = card
 
         local messageLabel = Instance.new("TextLabel")
@@ -18135,7 +18135,7 @@ local function InstallBasaltExtras(Window)
         messageLabel.TextXAlignment = Enum.TextXAlignment.Left
         messageLabel.TextTruncate = Enum.TextTruncate.AtEnd
         messageLabel.TextTransparency = 1
-        messageLabel.ZIndex = 902
+        messageLabel.ZIndex = 952
         messageLabel.Parent = card
 
         local fadeIn = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
