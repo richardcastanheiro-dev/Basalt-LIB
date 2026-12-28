@@ -17762,6 +17762,7 @@ local function InstallBasaltExtras(Window)
             AnchorPoint = MainFrame.AnchorPoint,
             Rotation = MainFrame.Rotation,
             BackgroundTransparency = MainFrame.BackgroundTransparency,
+            ClipsDescendants = MainFrame.ClipsDescendants,
             AbsoluteCenter = MainFrame.AbsolutePosition + MainFrame.AbsoluteSize / 2,
         }
     end
@@ -17788,6 +17789,7 @@ local function InstallBasaltExtras(Window)
         MainFrame.Size = geometry.Size
         MainFrame.Rotation = geometry.Rotation
         MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
+        MainFrame.ClipsDescendants = geometry.ClipsDescendants
     end
 
     local function finishAnimation(tween, geometry, hideAfter)
@@ -17916,6 +17918,7 @@ local function InstallBasaltExtras(Window)
             local centerLocal = toParentPoint(MainFrame, geometry.AbsoluteCenter)
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
             MainFrame.Position = UDim2.fromOffset(centerLocal.X, centerLocal.Y)
+            MainFrame.ClipsDescendants = true
 
             local tween = TweenService:Create(
                 MainFrame,
