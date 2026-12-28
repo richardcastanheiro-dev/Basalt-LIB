@@ -9041,32 +9041,37 @@ do
                 fillTween = nil
             end
             local dt = 0
-            while IsDragInput(Input) and not Slider.Destroyed do
-                local Location = if Input.UserInputType == Enum.UserInputType.Touch then Input.Position.X else UserInputService:GetMouseLocation().X
-                local Scale = math.clamp((Location - Bar.AbsolutePosition.X) / math.max(1, Bar.AbsoluteSize.X), 0, 1)
+while IsDragInput(Input) and not Slider.Destroyed do
+    local Location = if Input.UserInputType == Enum.UserInputType.Touch
+        then Input.Position.X
+        else UserInputService:GetMouseLocation().X
+    local Scale = math.clamp((Location - Bar.AbsolutePosition.X) / math.max(1, Bar.AbsoluteSize.X), 0, 1)
 
-                local OldValue = Slider.Value
-                local Range = Slider.Max - Slider.Min
-                Slider.Value = if Range > 0 then math.clamp(Round(Slider.Min + (Range * Scale), Slider.Rounding), Slider.Min, Slider.Max) else Slider.Min
+    local OldValue = Slider.Value
+    local Range = Slider.Max - Slider.Min
+    Slider.Value = if Range > 0
+        then math.clamp(Round(Slider.Min + (Range * Scale), Slider.Rounding), Slider.Min, Slider.Max)
+        else Slider.Min
 
-                if Slider.Value ~= OldValue then
-                    Slider:Display()
-                    Slider:RunChanged()
-                end
-                local Range = Slider.Max - Slider.Min
-                local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
-                local current = Fill.Size.X.Scale
-                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, Style.Stroke * 2)
-                dt = RunService.RenderStepped:Wait()
-            end
-            draggingFill = false
-            if not Slider.Destroyed and not Library.Unloaded then
-                local Range = Slider.Max - Slider.Min
-                local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, Style.Stroke * 2) })
-                fillTween:Play()
-            end
+    if Slider.Value ~= OldValue then
+        Slider:Display()
+        Slider:RunChanged()
+    end
+
+    local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
+    local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
+    local current = Fill.Size.X.Scale
+    Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, Style.Stroke * 2)
+    dt = RunService.RenderStepped:Wait()
+end
+
+draggingFill = false
+if not Slider.Destroyed and not Library.Unloaded then
+    local Range = Slider.Max - Slider.Min
+    local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
+    fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, Style.Stroke * 2) })
+    fillTween:Play()
+end
 
             if Library.ActiveTab then
                 for _, Side in Library.ActiveTab.Sides do
