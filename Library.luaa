@@ -8885,7 +8885,7 @@ do
 
             local Range = Slider.Max - Slider.Min
             local X = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-            local goal = UDim2.new(X, 0, 0, Style.Stroke * 2)
+            local goal = UDim2.new(X, if X > 0 then -2 else 0, 0, Style.Stroke * 2)
             if fillTween then
                 StopTween(fillTween, true)
                 fillTween = nil
@@ -9082,7 +9082,8 @@ while IsDragInput(Input) and not Slider.Destroyed do
     local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
     local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
     local current = Fill.Size.X.Scale
-    Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, Style.Stroke * 2)
+    local displayX = current + (x - current) * alpha
+    Fill.Size = UDim2.new(displayX, if displayX > 0 then -2 else 0, 0, Style.Stroke * 2)
     dt = RunService.RenderStepped:Wait()
 end
 
@@ -9090,7 +9091,7 @@ draggingFill = false
 if not Slider.Destroyed and not Library.Unloaded then
     local Range = Slider.Max - Slider.Min
     local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-    fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, Style.Stroke * 2) })
+    fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, if x > 0 then -2 else 0, 0, Style.Stroke * 2) })
     fillTween:Play()
 end
 
