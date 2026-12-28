@@ -17663,22 +17663,40 @@ local function InstallBasaltExtras(Window)
         end
     end)
 
+    Button.Active = true
+    Button.Selectable = false
+
     local dragInput, dragStart, startPosition
     local moved = false
+    local dragThreshold = 6
+
     Button.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput, dragStart, startPosition = input, input.Position, Button.Position
-            moved = false
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1
+            and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
         end
+
+        dragInput = input
+        dragStart = input.Position
+        startPosition = Button.Position
+        moved = false
     end)
 
     Library:GiveSignal(UserInputService.InputChanged:Connect(function(input)
         if not dragInput then return end
-        if input.UserInputType ~= Enum.UserInputType.MouseMovement
-            and input.UserInputType ~= Enum.UserInputType.Touch then return end
+
+        local isMouseMove = dragInput.UserInputType == Enum.UserInputType.MouseButton1
+            and input.UserInputType == Enum.UserInputType.MouseMovement
+        local isTouchMove = dragInput.UserInputType == Enum.UserInputType.Touch
+            and input == dragInput
+
+        if not isMouseMove and not isTouchMove then return end
+
         local delta = input.Position - dragStart
-        if delta.Magnitude > 5 then moved = true end
+        if delta.Magnitude > dragThreshold then
+            moved = true
+        end
+
         if moved then
             Button.Position = UDim2.new(
                 startPosition.X.Scale, startPosition.X.Offset + delta.X,
@@ -17688,23 +17706,36 @@ local function InstallBasaltExtras(Window)
     end))
 
     Library:GiveSignal(UserInputService.InputEnded:Connect(function(input)
-        if dragInput and (input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch) then
-            if not moved then Library:Toggle() end
-            dragInput, dragStart, startPosition = nil, nil, nil
+        if not dragInput then return end
+
+        local matchingEnd = input == dragInput
+            or (dragInput.UserInputType == Enum.UserInputType.MouseButton1
+                and input.UserInputType == Enum.UserInputType.MouseButton1)
+
+        if not matchingEnd then return end
+
+        local wasMoved = moved
+        dragInput, dragStart, startPosition = nil, nil, nil
+        moved = false
+
+        if not wasMoved then
+            Library:Toggle()
         end
     end))
 
-    -- Toggle animado: a janela viaja entre o centro original e o centro do botao.
-    -- O botao nunca e movido pela animacao.
+    Library:GiveSignal(UserInputService.WindowFocusReleased:Connect(function()
+        dragInput, dragStart, startPosition = nil, nil, nil
+        moved = false
+    end))
+
+    -- O estado de visibilidade original e mantido; apenas a janela se move.
     local BaseToggle = Library.Toggle
     local Busy = false
 
-    -- Usa a visibilidade original sem iniciar uma segunda animacao de fade.
-    -- A animacao de movimento abaixo fica responsavel por abrir e fechar a janela.
     local function SetBaseVisibility(value)
         local animations = Library.Animations
         local previousToggleAnimation
+
         if type(animations) == "table" then
             previousToggleAnimation = animations.ToggleWindow
             animations.ToggleWindow = false
@@ -17719,31 +17750,59 @@ local function InstallBasaltExtras(Window)
         if not ok then
             error(result, 0)
         end
+
         return result
     end
 
-    local Saved = {
-        Size = MainFrame.Size,
-        Position = MainFrame.Position,
-        AnchorPoint = MainFrame.AnchorPoint,
-        Rotation = MainFrame.Rotation,
-        BackgroundTransparency = MainFrame.BackgroundTransparency,
-        AbsoluteCenter = MainFrame.AbsolutePosition + MainFrame.AbsoluteSize / 2,
-    }
+    local function captureWindowGeometry()
+        return {
+            Size = MainFrame.Size,
+            Position = MainFrame.Position,
+            AnchorPoint = MainFrame.AnchorPoint,
+            Rotation = MainFrame.Rotation,
+            BackgroundTransparency = MainFrame.BackgroundTransparency,
+            AbsoluteCenter = MainFrame.AbsolutePosition + MainFrame.AbsoluteSize / 2,
+        }
+    end
+
+    local Saved = captureWindowGeometry()
 
     local function toParentPoint(guiObject, absolutePoint)
         local parent = guiObject.Parent
-        local origin = parent and parent:IsA("GuiObject") and parent.AbsolutePosition or Vector2.zero
+        local origin = Vector2.zero
+
+        if parent and parent:IsA("GuiObject") then
+            origin = parent.AbsolutePosition
+        end
+
         return absolutePoint - origin
     end
 
-    local function restoreWindowGeometry()
+    local function restoreWindowGeometry(geometry)
         if not MainFrame.Parent then return end
-        MainFrame.AnchorPoint = Saved.AnchorPoint
-        MainFrame.Position = Saved.Position
-        MainFrame.Size = Saved.Size
-        MainFrame.Rotation = Saved.Rotation
-        MainFrame.BackgroundTransparency = Saved.BackgroundTransparency
+
+        geometry = geometry or Saved
+        MainFrame.AnchorPoint = geometry.AnchorPoint
+        MainFrame.Position = geometry.Position
+        MainFrame.Size = geometry.Size
+        MainFrame.Rotation = geometry.Rotation
+        MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
+    end
+
+    local function finishAnimation(tween, geometry, hideAfter)
+        tween.Completed:Once(function(playbackState)
+            if playbackState == Enum.PlaybackState.Completed and hideAfter then
+                if MainFrame.Parent then
+                    SetBaseVisibility(false)
+                end
+            end
+
+            if MainFrame.Parent then
+                restoreWindowGeometry(geometry)
+            end
+
+            Busy = false
+        end)
     end
 
     Library.Toggle = function(self, Value)
@@ -17753,60 +17812,74 @@ local function InstallBasaltExtras(Window)
         else
             opening = not Library.Toggled
         end
+
         if Busy then return end
+
         if not MainFrame.Parent or not Button.Parent then
             return BaseToggle(self, Value)
         end
-        if opening == Library.Toggled and MainFrame.Visible == opening then return end
+
+        if opening == Library.Toggled and MainFrame.Visible == opening then
+            return
+        end
 
         Busy = true
+
+        local geometry = captureWindowGeometry()
         local buttonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
 
         if opening then
-            -- Primeiro torna a janela visivel; depois parte exatamente do botao.
-            SetBaseVisibility(true)
-            if not MainFrame.Parent then Busy = false return end
+            local ok, result = pcall(SetBaseVisibility, true)
+            if not ok then
+                Busy = false
+                error(result, 0)
+            end
+
+            if not MainFrame.Parent then
+                Busy = false
+                return
+            end
 
             local startPoint = toParentPoint(MainFrame, buttonCenter)
-            local targetPoint = toParentPoint(MainFrame, Saved.AbsoluteCenter)
+            local targetPoint = toParentPoint(MainFrame, geometry.AbsoluteCenter)
 
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
             MainFrame.Position = UDim2.fromOffset(startPoint.X, startPoint.Y)
-            MainFrame.Size = UDim2.fromOffset(10, 10)
-            MainFrame.Rotation = -5
-            MainFrame.BackgroundTransparency = math.max(Saved.BackgroundTransparency, 0.18)
+            MainFrame.Size = UDim2.fromOffset(8, 8)
+            MainFrame.Rotation = geometry.Rotation - 4
+            MainFrame.BackgroundTransparency = math.max(geometry.BackgroundTransparency, 0.2)
 
-            local tween = TweenService:Create(MainFrame,
-                TweenInfo.new(0.46, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            local tween = TweenService:Create(
+                MainFrame,
+                TweenInfo.new(0.48, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
-                    Size = Saved.Size,
-                    Rotation = Saved.Rotation,
-                    BackgroundTransparency = Saved.BackgroundTransparency,
-                })
+                    Size = geometry.Size,
+                    Rotation = geometry.Rotation,
+                    BackgroundTransparency = geometry.BackgroundTransparency,
+                }
+            )
+
             tween:Play()
-            tween.Completed:Once(function(state)
-                if MainFrame.Parent then restoreWindowGeometry() end
-                Busy = false
-            end)
+            finishAnimation(tween, geometry, false)
         else
             local targetPoint = toParentPoint(MainFrame, buttonCenter)
+
             MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 
-            local tween = TweenService:Create(MainFrame,
-                TweenInfo.new(0.40, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+            local tween = TweenService:Create(
+                MainFrame,
+                TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                {
                     Position = UDim2.fromOffset(targetPoint.X, targetPoint.Y),
-                    Size = UDim2.fromOffset(10, 10),
-                    Rotation = 5,
-                    BackgroundTransparency = math.max(Saved.BackgroundTransparency, 0.18),
-                })
+                    Size = UDim2.fromOffset(8, 8),
+                    Rotation = geometry.Rotation + 4,
+                    BackgroundTransparency = math.max(geometry.BackgroundTransparency, 0.2),
+                }
+            )
+
             tween:Play()
-            tween.Completed:Once(function(state)
-                if MainFrame.Parent then
-                    SetBaseVisibility(false)
-                    restoreWindowGeometry()
-                end
-                Busy = false
-            end)
+            finishAnimation(tween, geometry, true)
         end
     end
 
