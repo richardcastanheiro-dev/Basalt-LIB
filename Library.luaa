@@ -419,9 +419,9 @@ local Templates = {
 
     --// Library \\--
         Window = {
-        Title = "Basalt",
+        Title = "VORTEX",
         CornerMarks = true,
-        ShowLogo = false,
+        ShowLogo = true,
         ActiveMarker = true,
         Subtitle = "",
         Pattern = "None",
@@ -13174,6 +13174,27 @@ function Library:CreateWindow(WindowInfo)
             })
         end
 
+        -- Botão de fechar fixo no cabeçalho. Usa o Toggle público da Library,
+        -- portanto executa a animação de recolher e mantém o botão flutuante.
+        local HeaderCloseButton = New("TextButton", {
+            Name = "VortexCloseButton",
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -38, 0.5, 0),
+            Size = UDim2.fromOffset(22, 22),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            AutoButtonColor = false,
+            Text = "×",
+            TextColor3 = "FontColor",
+            TextSize = 22,
+            Font = Enum.Font.Gotham,
+            ZIndex = 10,
+            Parent = TopBar,
+        })
+        Library:GiveSignal(HeaderCloseButton.MouseButton1Click:Connect(function()
+            Library:Toggle(false)
+        end))
+
         --// Bottom Bar \\--
         local BottomClip = New("Frame", {
             AnchorPoint = Vector2.new(0, 1),
@@ -17684,6 +17705,18 @@ local function InstallBasaltExtras(Window)
     Logo.ZIndex = 901
     Logo.Parent = Button
 
+    -- Fallback aparece imediatamente; a imagem substitui o V quando carregar.
+    local fallback = Instance.new("TextLabel")
+    fallback.Name = "LogoFallback"
+    fallback.Size = UDim2.fromScale(1, 1)
+    fallback.BackgroundTransparency = 1
+    fallback.Text = "V"
+    fallback.TextColor3 = Library.Scheme.AccentColor
+    fallback.TextSize = 30
+    fallback.Font = Enum.Font.GothamBold
+    fallback.ZIndex = 902
+    fallback.Parent = Button
+
     Library.FloatingButton = Button
     Library.FloatingIcon = Logo
     Library.FloatingHint = nil
@@ -17699,17 +17732,7 @@ local function InstallBasaltExtras(Window)
         end)
         if ok and Logo.Parent then
             Logo.Image = asset
-        elseif Logo.Parent then
-            local fallback = Instance.new("TextLabel")
-            fallback.Name = "LogoFallback"
-            fallback.Size = UDim2.fromScale(1, 1)
-            fallback.BackgroundTransparency = 1
-            fallback.Text = "V"
-            fallback.TextColor3 = Library.Scheme.AccentColor
-            fallback.TextSize = 30
-            fallback.Font = Enum.Font.GothamBold
-            fallback.ZIndex = 902
-            fallback.Parent = Button
+            fallback.Visible = false
         end
     end)
 
