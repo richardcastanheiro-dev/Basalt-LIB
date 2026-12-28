@@ -17565,5 +17565,250 @@ end
 
 getgenv().Library = Library
 
+-- ============================================================
+-- PATCH FINAL v4 — fundo vidro, slider corrigido, botão flutuante,
+-- keybind UI, aba View, toasts e animações extras
+-- ============================================================
+
+-- (A) BLUR CORRIGIDO (sem Transparency)
+do
+    local Lighting = game:GetService("Lighting")
+    local blur = Instance.new("BlurEffect")
+    blur.Size = 18
+    blur.Enabled = false
+    blur.Parent = Lighting
+    Library.Blur = blur
+end
+
+-- (B) BOTÃO FLUTUANTE + KEYBIND HINT
+do
+    local ScreenGui = Library.ScreenGui
+    local btn = New("TextButton", {
+        Name = "FloatingToggle",
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -24, 1, -24),
+        Size = UDim2.fromOffset(52, 52),
+        BackgroundColor3 = Library.Scheme.AccentColor,
+        AutoButtonColor = false,
+        Text = "",
+        ZIndex = 500,
+        Parent = ScreenGui,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = btn }))
+    Library:AddOutline(btn)
+
+    local icon = New("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = "⚙",
+        TextColor3 = Library.Scheme.OnAccentColor,
+        TextSize = 24,
+        Font = Enum.Font.BuilderSans,
+        Parent = btn,
+    })
+    local hint = New("TextLabel", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, 0, 0, -22),
+        Size = UDim2.fromOffset(90, 18),
+        BackgroundTransparency = 1,
+        Text = "[" .. Library.ToggleKeybind.Name .. "]",
+        TextColor3 = Library.Scheme.SecondaryColor,
+        TextSize = 11,
+        Font = Enum.Font.BuilderSans,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        Parent = btn,
+    })
+
+    Library.FloatingButton = btn
+    Library.FloatingIcon = icon
+    Library.FloatingHint = hint
+
+    btn.MouseButton1Click:Connect(function()
+        if Library.Toggle then Library.Toggle() end
+    end)
+end
+
+-- (C) SLIDER CORRIGIDO (knob dentro do track, sem ponta vazando)
+function Library:AddSliderFixed(ParentBox, Options)
+    Options = Library:Validate(Options or {}, Templates.Slider)
+    local Slider = { Type = "Slider", Value = Options.Default, Min = Options.Min, Max = Options.Max, Text = Options.Text }
+
+    local Holder = New("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = ParentBox })
+    New("TextLabel", {
+        Size = UDim2.new(1, -50, 0, 18), BackgroundTransparency = 1, Text = Options.Text,
+        TextColor3 = "FontColor", TextSize = Style.Small, Font = Style.Body,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = Holder,
+    })
+    local ValueLabel = New("TextLabel", {
+        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0),
+        Size = UDim2.fromOffset(44, 18), BackgroundTransparency = 1,
+        Text = tostring(Options.Default), TextColor3 = "SecondaryColor",
+        TextSize = Style.Small - 1, Font = Style.Body,
+        TextXAlignment = Enum.TextXAlignment.Right, Parent = Holder,
+    })
+    local Track = New("Frame", {
+        Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 6),
+        BackgroundColor3 = "DisabledColor", BackgroundTransparency = 0.2, Parent = Holder,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Track }))
+
+    local Fill = New("Frame", {
+        Size = UDim2.new((Options.Default - Options.Min) / (Options.Max - Options.Min), 0, 1, 0),
+        BackgroundColor3 = "AccentColor", Parent = Track,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Fill }))
+
+    local Knob = New("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new((Options.Default - Options.Min) / (Options.Max - Options.Min), 0, 0.5, 0),
+        Size = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.new(1, 1, 1),
+        ZIndex = 2, Parent = Track,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Knob }))
+
+    local function update(mouseX)
+        local a = math.clamp((mouseX - Track.AbsolutePosition.X) / math.max(Track.AbsoluteSize.X, 1), 0, 1)
+        Slider.Value = Round(Options.Min + (Options.Max - Options.Min) * a, Options.Rounding)
+        Fill.Size = UDim2.new(a, 0, 1, 0)
+        Knob.Position = UDim2.new(a, 0, 0.5, 0)
+        ValueLabel.Text = tostring(Slider.Value)
+        Library:SafeCallback(Options.Callback, Slider.Value)
+        Library:SafeCallback(Options.Changed, Slider.Value)
+    end
+
+    local dragging = false
+    Track.InputBegan:Connect(function(input) if IsClickInput(input) then dragging = true; update(input.Position.X) end end)
+    Library:GiveSignal(UserInputService.InputChanged:Connect(function(input) if dragging and IsHoverInput(input) then update(input.Position.X) end end))
+    Library:GiveSignal(UserInputService.InputEnded:Connect(function(input) if IsMouseInput(input) then dragging = false end end))
+
+    Slider.Instance = Holder
+    Slider.Set = function(v)
+        local a = (math.clamp(v, Options.Min, Options.Max) - Options.Min) / (Options.Max - Options.Min)
+        update(Track.AbsolutePosition.X + Track.AbsoluteSize.X * a)
+    end
+    Slider.Get = function() return Slider.Value end
+    return Slider
+end
+Library.AddSlider = Library.AddSliderFixed
+
+-- (D) DIVIDER
+function Library:AddDivider(ParentBox)
+    local Line = New("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        BackgroundColor3 = "OutlineColor",
+        BackgroundTransparency = 0.4,
+        Parent = ParentBox,
+    })
+    return { Instance = Line }
+end
+
+-- (E) ABA VIEW (ViewportFrame orbital, seguro)
+function Library:AddViewTab(Window)
+    local tab = Window:Tab({ Name = "View", IconName = "eye" })
+    local vf = New("ViewportFrame", {
+        Size = UDim2.new(1, 0, 0, 200),
+        BackgroundColor3 = "SidebarColor",
+        BackgroundTransparency = 0.2,
+        Parent = tab.Container,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(0, Style.Radius), Parent = vf }))
+    local cam = Instance.new("Camera")
+    cam.Parent = vf
+    vf.CurrentCamera = cam
+    local model = Instance.new("Model")
+    local part = Instance.new("Part")
+    part.Size = Vector3.new(2, 2, 2)
+    part.Position = Vector3.new(0, 1, 0)
+    part.Anchored = true
+    part.Material = Enum.Material.Neon
+    part.Color = Library.Scheme.AccentColor
+    part.Parent = model
+    model.Parent = vf
+    cam.CFrame = CFrame.new(Vector3.new(6, 4, 6), Vector3.new(0, 1, 0))
+
+    Library:AddSlider(tab.Container, {
+        Text = "Rotação", Min = 0, Max = 360, Default = 0,
+        Callback = function(v)
+            local a = math.rad(v)
+            cam.CFrame = CFrame.new(Vector3.new(math.cos(a) * 7, 4, math.sin(a) * 7), Vector3.new(0, 1, 0))
+        end,
+    })
+    Library:AddToggle(tab.Container, {
+        Text = "Mostrar cubo", Default = true,
+        Callback = function(v) part.Transparency = v and 0 or 1 end,
+    })
+    Library.ViewTab = tab
+    return tab
+end
+
+-- (F) ABA KEYBIND
+function Library:AddKeybindTab(Window)
+    local tab = Window:Tab({ Name = "Keybind", IconName = "keyboard" })
+    local current = Library.ToggleKeybind
+    local lbl = New("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+        Text = "Tecla atual: " .. current.Name,
+        TextColor3 = "SecondaryColor", TextSize = Style.Small, Font = Style.Body,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = tab.Container,
+    })
+    local btn = New("TextButton", {
+        Size = UDim2.new(1, 0, 0, 36),
+        BackgroundColor3 = "MainColor", AutoButtonColor = false,
+        Text = "Alterar tecla", TextColor3 = "FontColor",
+        TextSize = Style.Small, Font = Style.Body, Parent = tab.Container,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(0, Style.Radius), Parent = btn }))
+
+    btn.MouseButton1Click:Connect(function()
+        btn.Text = "Pressione uma tecla..."
+        local conn
+        conn = UserInputService.InputBegan:Connect(function(input, gp)
+            if gp then return end
+            if input.UserInputType == Enum.UserInputType.Keyboard then
+                Library.ToggleKeybind = input.KeyCode
+                lbl.Text = "Tecla atual: " .. input.KeyCode.Name
+                btn.Text = "Alterar tecla"
+                if Library.FloatingHint then Library.FloatingHint.Text = "[" .. input.KeyCode.Name .. "]" end
+                conn:Disconnect()
+            end
+        end)
+    end)
+    Library.KeybindTab = tab
+    return tab
+end
+
+-- (G) NOTIFICAÇÃO TOAST
+function Library:Toast(title, text)
+    local ScreenGui = Library.ScreenGui
+    local holder = New("Frame", {
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -12, 0, 12),
+        Size = UDim2.fromOffset(260, 56),
+        BackgroundColor3 = Library.Scheme.MainColor,
+        BackgroundTransparency = 0.1,
+        ZIndex = 600,
+        Parent = ScreenGui,
+    })
+    table.insert(Library.Corners, New("UICorner", { CornerRadius = UDim.new(0, Style.Radius), Parent = holder }))
+    Library:AddOutline(holder)
+    New("TextLabel", {
+        Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 18),
+        BackgroundTransparency = 1, Text = title or "Info",
+        TextColor3 = "FontColor", TextSize = Style.Small + 1, Font = Style.Body,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = holder,
+    })
+    New("TextLabel", {
+        Position = UDim2.fromOffset(12, 28), Size = UDim2.new(1, -24, 0, 18),
+        BackgroundTransparency = 1, Text = text or "",
+        TextColor3 = "SecondaryColor", TextSize = Style.Small - 1, Font = Style.Body,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = holder,
+    })
+    task.delay(3, function()
+        TweenService:Create(holder, Library.NotifyTweenInfo, { Position = UDim2.new(1, 280, 0, 12), BackgroundTransparency = 1 }):Play()
+        task.wait(Style.Slow)
+        holder:Destroy()
+    end)
+end
 
 return Library
+
