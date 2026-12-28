@@ -17886,7 +17886,7 @@ local function InstallBasaltExtras(Window)
             tween:Play()
             finishAnimation(tween, geometry, false)
         else
-            -- Pull the window by the corner nearest to the floating button.
+            -- Primeiro a ponta alcança o botão; só depois o corpo inteiro é puxado.
             local parent = MainFrame.Parent
             local parentOrigin = Vector2.zero
             if parent and parent:IsA("GuiObject") then
@@ -17906,74 +17906,67 @@ local function InstallBasaltExtras(Window)
             )
             local cornerLocal = cornerAbsolute - parentOrigin
             local buttonLocal = toParentPoint(MainFrame, buttonCenter)
+            local pullVector = buttonLocal - cornerLocal
+            local pullDistance = pullVector.Magnitude
+            local pullAngle = math.deg(math.atan2(pullVector.Y, pullVector.X))
 
-            local piecesX, piecesY = 9, 7
-            local pieceTweens = {}
-            for row = 1, piecesY do
-                for column = 1, piecesX do
-                    local piece = Instance.new("Frame")
-                    piece.Name = "BasaltCornerPullPiece"
-                    piece.BorderSizePixel = 0
-                    piece.AnchorPoint = Vector2.new(0.5, 0.5)
-                    local cellX = (column - 0.5) / piecesX
-                    local cellY = (row - 0.5) / piecesY
-                    local cellAbsolute = Vector2.new(
-                        framePos.X + cellX * frameSize.X,
-                        framePos.Y + cellY * frameSize.Y
-                    )
-                    local cellLocal = cellAbsolute - parentOrigin
-                    piece.Size = UDim2.fromOffset(
-                        math.max(3, frameSize.X / piecesX * 0.62),
-                        math.max(3, frameSize.Y / piecesY * 0.62)
-                    )
-                    piece.Position = UDim2.fromOffset(cellLocal.X, cellLocal.Y)
-                    piece.BackgroundColor3 = if (row + column) % 4 == 0
-                        then Library.Scheme.AccentColor
-                        else MainFrame.BackgroundColor3
-                    piece.BackgroundTransparency = 0.08
-                    piece.ZIndex = math.max(MainFrame.ZIndex + 20, 850)
-                    piece.Parent = parent
+            -- Uma única faixa arredondada representa a ponta sendo esticada.
+            local pullTip = Instance.new("Frame")
+            pullTip.Name = "BasaltPullTip"
+            pullTip.AnchorPoint = Vector2.new(0, 0.5)
+            pullTip.Position = UDim2.fromOffset(cornerLocal.X, cornerLocal.Y)
+            pullTip.Size = UDim2.fromOffset(0, 11)
+            pullTip.Rotation = pullAngle
+            pullTip.BackgroundColor3 = MainFrame.BackgroundColor3
+            pullTip.BackgroundTransparency = 0
+            pullTip.BorderSizePixel = 0
+            pullTip.ZIndex = math.max(MainFrame.ZIndex + 10, Button.ZIndex + 1)
+            pullTip.Parent = parent
 
-                    local towardButton = buttonLocal - cellLocal
-                    local tween = TweenService:Create(
-                        piece,
-                        TweenInfo.new(0.5 + math.random() * 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-                        {
-                            Position = UDim2.fromOffset(
-                                cellLocal.X + towardButton.X * 0.72,
-                                cellLocal.Y + towardButton.Y * 0.72
-                            ),
-                            Size = UDim2.fromOffset(1, 1),
-                            Rotation = math.random(-90, 90),
-                            BackgroundTransparency = 1,
-                        }
-                    )
-                    table.insert(pieceTweens, piece)
-                    tween:Play()
-                end
-            end
+            local tipCorner = Instance.new("UICorner")
+            tipCorner.CornerRadius = UDim.new(1, 0)
+            tipCorner.Parent = pullTip
 
-            MainFrame.AnchorPoint = Vector2.new(cornerX, cornerY)
-            MainFrame.Position = UDim2.fromOffset(cornerLocal.X, cornerLocal.Y)
-            MainFrame.ClipsDescendants = true
-
-            local pullTween = TweenService:Create(
-                MainFrame,
-                TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+            local tipTween = TweenService:Create(
+                pullTip,
+                TweenInfo.new(1.15, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
                 {
-                    Position = UDim2.fromOffset(buttonLocal.X, buttonLocal.Y),
-                    Size = UDim2.fromOffset(1, 1),
-                    Rotation = geometry.Rotation + (cornerX == cornerY and 7 or -7),
-                    BackgroundTransparency = 1,
+                    Size = UDim2.fromOffset(math.max(1, pullDistance), 11),
                 }
             )
-            pullTween:Play()
-            pullTween.Completed:Once(function()
-                for _, piece in ipairs(pieceTweens) do
-                    if piece and piece.Parent then piece:Destroy() end
+            tipTween:Play()
+
+            tipTween.Completed:Once(function(tipState)
+                if pullTip and pullTip.Parent then
+                    pullTip:Destroy()
                 end
+
+                if tipState ~= Enum.PlaybackState.Completed or not MainFrame.Parent then
+                    if MainFrame.Parent then
+                        restoreWindowGeometry(geometry)
+                    end
+                    Busy = false
+                    return
+                end
+
+                -- A ponta já chegou ao botão: agora o corpo segue a mesma direção.
+                MainFrame.AnchorPoint = Vector2.new(cornerX, cornerY)
+                MainFrame.Position = UDim2.fromOffset(cornerLocal.X, cornerLocal.Y)
+                MainFrame.ClipsDescendants = true
+
+                local pullTween = TweenService:Create(
+                    MainFrame,
+                    TweenInfo.new(1.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                    {
+                        Position = UDim2.fromOffset(buttonLocal.X, buttonLocal.Y),
+                        Size = UDim2.fromOffset(1, 1),
+                        Rotation = geometry.Rotation + (cornerX == cornerY and 5 or -5),
+                        BackgroundTransparency = 1,
+                    }
+                )
+                pullTween:Play()
+                finishAnimation(pullTween, geometry, true)
             end)
-            finishAnimation(pullTween, geometry, true)
         end
     end
 
