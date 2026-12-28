@@ -12961,7 +12961,7 @@ function Library:CreateWindow(WindowInfo)
         })
 
         -- Garante que a barra de título corte qualquer ícone/texto que passe do limite
-        TitleHolder.ClipsDescendants = true
+        
 
         RefreshWindowTitleSize = function()
             local IconWidth = 0
@@ -17823,12 +17823,12 @@ function Library:Toast(title, text)
     end)
 end
 -- ============================================================
--- BOTÃO FLUTUANTE ÚNICO (sem fundo, arrastável, animação)
+-- BOTÃO FLUTUANTE ÚNICO (limpo, arrastável, animação)
 -- ============================================================
 do
     local ScreenGui = Library.ScreenGui
 
-    -- Remove qualquer botão flutuante antigo (evita duplicidade)
+    -- Remove qualquer botão flutuante antigo
     for _, child in ipairs(ScreenGui:GetChildren()) do
         if child.Name == "FloatingToggle" or child.Name == "FloatingHint" then
             child:Destroy()
