@@ -8773,11 +8773,11 @@ do
         local DisplayLabel = New("TextLabel", {
             FontFace = "Mono",
             BackgroundTransparency = 1,
-            Size = UDim2.fromScale(1, 1),
-            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.new(1, -12, 1, -2),
+            Position = UDim2.fromOffset(6, -1),
             Text = "",
             TextYAlignment = Enum.TextYAlignment.Center,
-            TextSize = Style.Small,
+            TextSize = math.max(10, Style.Small - 1),
             ZIndex = Bar.ZIndex + 2,
             Parent = Bar,
         })
@@ -17826,7 +17826,9 @@ local function InstallBasaltExtras(Window)
     end))
 
     -- O estado de visibilidade original e mantido; apenas a janela se move.
-    local BaseToggle = Library.Toggle
+    -- Captura o metodo original da janela antes de instalar o efeito.
+    -- O botao X interno chama Window:Toggle diretamente, nao Library:Toggle.
+    local BaseWindowToggle = Window.Toggle
     local Busy = false
     local OpenTweenInfo = TweenInfo.new(1.05, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
     local CloseTweenInfo = TweenInfo.new(0.65, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
@@ -17840,7 +17842,7 @@ local function InstallBasaltExtras(Window)
             animations.ToggleWindow = false
         end
 
-        local ok, result = pcall(BaseToggle, Library, value)
+        local ok, result = pcall(BaseWindowToggle, Window, value)
 
         if type(animations) == "table" then
             animations.ToggleWindow = previousToggleAnimation
@@ -17919,7 +17921,7 @@ local function InstallBasaltExtras(Window)
         end)
     end
 
-    Library.Toggle = function(self, Value)
+    local function AnimatedToggle(self, Value)
         local opening
         if typeof(Value) == "boolean" then
             opening = Value
@@ -18032,6 +18034,11 @@ local function InstallBasaltExtras(Window)
             positionTween:Play()
         end
     end
+
+    -- Intercepta tanto o toggle publico quanto o X interno da janela.
+    -- Assim nenhum caminho esconde a janela antes da animacao terminar.
+    Window.Toggle = AnimatedToggle
+    Library.Toggle = AnimatedToggle
 
     -- Toast empilhado: UIListLayout controla o posicionamento vertical.
     local ToastHolder = Instance.new("Frame")
