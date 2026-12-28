@@ -17815,5 +17815,78 @@ function Library:Toast(title, text)
     end)
 end
 
+-- ============================================================
+-- BOTÃO FLUTUANTE SEM FUNDO (ícone alterna abrir/fechar)
+-- ============================================================
+do
+    local ScreenGui = Library.ScreenGui
+
+    -- Container invisível
+    local FloatingBtn = Instance.new("TextButton")
+    FloatingBtn.Name = "FloatingToggle"
+    FloatingBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+    FloatingBtn.Position = UDim2.new(1, -40, 1, -40)
+    FloatingBtn.Size = UDim2.fromOffset(40, 40)
+    FloatingBtn.BackgroundTransparency = 1
+    FloatingBtn.AutoButtonColor = false
+    FloatingBtn.Text = ""
+    FloatingBtn.ZIndex = 500
+    FloatingBtn.Parent = ScreenGui
+
+    -- Ícone (sem fundo)
+    local FloatingIcon = Instance.new("TextLabel")
+    FloatingIcon.Size = UDim2.fromScale(1, 1)
+    FloatingIcon.BackgroundTransparency = 1
+    FloatingIcon.Text = "⚙"
+    FloatingIcon.TextColor3 = Library.Scheme.FontColor
+    FloatingIcon.TextSize = 28
+    FloatingIcon.Font = Enum.Font.BuilderSans
+    FloatingIcon.Parent = FloatingBtn
+
+    -- Atualiza o ícone conforme o estado da janela
+    local function updateFloatingIcon()
+        FloatingIcon.Text = Library.Toggled and "✕" or "⚙"
+    end
+
+    -- Clique no botão flutuante abre/fecha a janela
+    FloatingBtn.MouseButton1Click:Connect(function()
+        if Library.Toggle then
+            Library.Toggle()
+        end
+        task.wait(0.05)
+        updateFloatingIcon()
+    end)
+
+    -- Arrastar o botão flutuante
+    local dragging, dragStart, startPos
+    FloatingBtn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = FloatingBtn.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    Library:GiveSignal(UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            FloatingBtn.Position = UDim2.new(
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
+            )
+        end
+    end))
+
+    Library.FloatingButton = FloatingBtn
+    Library.FloatingIcon = FloatingIcon
+end
 return Library
 
