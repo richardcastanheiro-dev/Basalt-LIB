@@ -8807,13 +8807,25 @@ do
             })
         end
 
-        local Fill = New("Frame", {
-            BackgroundColor3 = "AccentColor",
+        local FillTrack = New("Frame", {
+            Name = "SliderFillTrack",
+            BackgroundTransparency = 1,
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.new(0, 2, 1, 0),
-            Size = UDim2.new(0.5, -2, 0, math.max(3, Style.Stroke * 2)),
+            Position = UDim2.new(0, 3, 1, -2),
+            Size = UDim2.new(1, -6, 0, math.max(3, Style.Stroke * 2)),
+            ClipsDescendants = true,
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
+        })
+
+        local Fill = New("Frame", {
+            Name = "SliderFill",
+            BackgroundColor3 = "AccentColor",
+            BorderSizePixel = 0,
+            Position = UDim2.fromScale(0, 0),
+            Size = UDim2.new(0.5, 0, 1, 0),
+            ZIndex = FillTrack.ZIndex,
+            Parent = FillTrack,
         })
 
         table.insert(
@@ -8829,6 +8841,14 @@ do
             New("UICorner", {
                 CornerRadius = UDim.new(0, Library.CornerRadius),
                 Parent = Fill,
+            })
+        )
+
+        table.insert(
+            Library.Corners,
+            New("UICorner", {
+                CornerRadius = UDim.new(1, 0),
+                Parent = FillTrack,
             })
         )
 
@@ -8885,7 +8905,7 @@ do
 
             local Range = Slider.Max - Slider.Min
             local X = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-            local goal = UDim2.new(X, -4 * X, 0, math.max(3, Style.Stroke * 2))
+            local goal = UDim2.new(X, 0, 1, 0)
             if fillTween then
                 StopTween(fillTween, true)
                 fillTween = nil
@@ -9083,7 +9103,7 @@ while IsDragInput(Input) and not Slider.Destroyed do
     local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
     local current = Fill.Size.X.Scale
     local displayX = current + (x - current) * alpha
-    Fill.Size = UDim2.new(displayX, -4 * displayX, 0, math.max(3, Style.Stroke * 2))
+    Fill.Size = UDim2.new(displayX, 0, 1, 0)
     dt = RunService.RenderStepped:Wait()
 end
 
@@ -9091,7 +9111,7 @@ draggingFill = false
 if not Slider.Destroyed and not Library.Unloaded then
     local Range = Slider.Max - Slider.Min
     local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-    fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, -4 * x, 0, math.max(3, Style.Stroke * 2)) })
+    fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 1, 0) })
     fillTween:Play()
 end
 
@@ -17866,78 +17886,94 @@ local function InstallBasaltExtras(Window)
             tween:Play()
             finishAnimation(tween, geometry, false)
         else
-            -- Dissolve in place; the window never travels toward the floating button.
+            -- Pull the window by the corner nearest to the floating button.
             local parent = MainFrame.Parent
-            local absoluteTopLeft = MainFrame.AbsolutePosition
             local parentOrigin = Vector2.zero
             if parent and parent:IsA("GuiObject") then
                 parentOrigin = parent.AbsolutePosition
             end
 
-            local frameWidth = math.max(1, MainFrame.AbsoluteSize.X)
-            local frameHeight = math.max(1, MainFrame.AbsoluteSize.Y)
-            local piecesX, piecesY = 10, 8
-            local pieceTweens = {}
+            local framePos = MainFrame.AbsolutePosition
+            local frameSize = MainFrame.AbsoluteSize
+            local buttonCenter = Button.AbsolutePosition + Button.AbsoluteSize / 2
+            local relativeX = buttonCenter.X - (framePos.X + frameSize.X / 2)
+            local relativeY = buttonCenter.Y - (framePos.Y + frameSize.Y / 2)
+            local cornerX = if relativeX >= 0 then 1 else 0
+            local cornerY = if relativeY >= 0 then 1 else 0
+            local cornerAbsolute = Vector2.new(
+                framePos.X + frameSize.X * cornerX,
+                framePos.Y + frameSize.Y * cornerY
+            )
+            local cornerLocal = cornerAbsolute - parentOrigin
+            local buttonLocal = toParentPoint(MainFrame, buttonCenter)
 
+            local piecesX, piecesY = 9, 7
+            local pieceTweens = {}
             for row = 1, piecesY do
                 for column = 1, piecesX do
                     local piece = Instance.new("Frame")
-                    piece.Name = "BasaltDissolvePiece"
+                    piece.Name = "BasaltCornerPullPiece"
                     piece.BorderSizePixel = 0
                     piece.AnchorPoint = Vector2.new(0.5, 0.5)
+                    local cellX = (column - 0.5) / piecesX
+                    local cellY = (row - 0.5) / piecesY
+                    local cellAbsolute = Vector2.new(
+                        framePos.X + cellX * frameSize.X,
+                        framePos.Y + cellY * frameSize.Y
+                    )
+                    local cellLocal = cellAbsolute - parentOrigin
                     piece.Size = UDim2.fromOffset(
-                        math.max(3, frameWidth / piecesX * 0.58),
-                        math.max(3, frameHeight / piecesY * 0.58)
+                        math.max(3, frameSize.X / piecesX * 0.62),
+                        math.max(3, frameSize.Y / piecesY * 0.62)
                     )
-                    piece.Position = UDim2.fromOffset(
-                        absoluteTopLeft.X - parentOrigin.X + (column - 0.5) * frameWidth / piecesX,
-                        absoluteTopLeft.Y - parentOrigin.Y + (row - 0.5) * frameHeight / piecesY
-                    )
+                    piece.Position = UDim2.fromOffset(cellLocal.X, cellLocal.Y)
                     piece.BackgroundColor3 = if (row + column) % 4 == 0
                         then Library.Scheme.AccentColor
                         else MainFrame.BackgroundColor3
-                    piece.BackgroundTransparency = 0.12
+                    piece.BackgroundTransparency = 0.08
                     piece.ZIndex = math.max(MainFrame.ZIndex + 20, 850)
                     piece.Parent = parent
 
+                    local towardButton = buttonLocal - cellLocal
                     local tween = TweenService:Create(
                         piece,
-                        TweenInfo.new(0.48 + math.random() * 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+                        TweenInfo.new(0.5 + math.random() * 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
                         {
-                            Position = piece.Position + UDim2.fromOffset(math.random(-70, 70), math.random(-85, 85)),
+                            Position = UDim2.fromOffset(
+                                cellLocal.X + towardButton.X * 0.72,
+                                cellLocal.Y + towardButton.Y * 0.72
+                            ),
                             Size = UDim2.fromOffset(1, 1),
-                            Rotation = math.random(-120, 120),
+                            Rotation = math.random(-90, 90),
                             BackgroundTransparency = 1,
                         }
                     )
-                    table.insert(pieceTweens, {Object = piece, Tween = tween})
+                    table.insert(pieceTweens, piece)
                     tween:Play()
                 end
             end
 
-            local centerLocal = toParentPoint(MainFrame, geometry.AbsoluteCenter)
-            MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-            MainFrame.Position = UDim2.fromOffset(centerLocal.X, centerLocal.Y)
+            MainFrame.AnchorPoint = Vector2.new(cornerX, cornerY)
+            MainFrame.Position = UDim2.fromOffset(cornerLocal.X, cornerLocal.Y)
             MainFrame.ClipsDescendants = true
 
-            local tween = TweenService:Create(
+            local pullTween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+                TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
                 {
-                    Size = UDim2.fromOffset(2, 2),
-                    Rotation = geometry.Rotation + 2,
+                    Position = UDim2.fromOffset(buttonLocal.X, buttonLocal.Y),
+                    Size = UDim2.fromOffset(1, 1),
+                    Rotation = geometry.Rotation + (cornerX == cornerY and 7 or -7),
                     BackgroundTransparency = 1,
                 }
             )
-            tween:Play()
-            tween.Completed:Once(function()
-                for _, item in ipairs(pieceTweens) do
-                    if item.Object and item.Object.Parent then
-                        item.Object:Destroy()
-                    end
+            pullTween:Play()
+            pullTween.Completed:Once(function()
+                for _, piece in ipairs(pieceTweens) do
+                    if piece and piece.Parent then piece:Destroy() end
                 end
             end)
-            finishAnimation(tween, geometry, true)
+            finishAnimation(pullTween, geometry, true)
         end
     end
 
