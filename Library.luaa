@@ -12990,7 +12990,7 @@ function Library:CreateWindow(WindowInfo)
             FillDirection = Enum.FillDirection.Horizontal,
             HorizontalAlignment = Enum.HorizontalAlignment.Center,
             VerticalAlignment = Enum.VerticalAlignment.Center,
-            Padding = UDim.new(0, 6),
+            Padding = UDim.new(0, 2),
             Parent = TitleHolder,
         })
 
@@ -13043,7 +13043,7 @@ function Library:CreateWindow(WindowInfo)
         WindowTitle = New("TextLabel", {
             BackgroundTransparency = 1,
             Size = UDim2.fromOffset(0, 0),
-            Text = WindowInfo.Title,
+            Text = (type(WindowInfo.Title) == "string" and WindowInfo.Title ~= "") and WindowInfo.Title or "VORTEX",
             TextSize = Style.WindowTitle,
             TextTruncate = Enum.TextTruncate.AtEnd,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -17963,51 +17963,61 @@ local function InstallBasaltExtras(Window)
                 return
             end
 
-            -- Abre no botão e cresce como uma única janela, sem separar os filhos.
+            -- A janela nasce no centro do botão e cresce sem alterar seu tamanho-base.
             ToggleScale.Scale = normalScale * 0.02
             MainFrame.Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y)
             MainFrame.Rotation = geometry.Rotation
             MainFrame.BackgroundTransparency = geometry.BackgroundTransparency
 
+            local duration = 0.72
             local tween = TweenService:Create(
                 ToggleScale,
-                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
                 {Scale = normalScale}
             )
             local positionTween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
                 {Position = UDim2.fromOffset(normalPoint.X, normalPoint.Y)}
             )
-            tween:Play()
-            positionTween:Play()
-            tween.Completed:Once(function(playbackState)
+            local completed = 0
+            local function finishOpen(state)
+                completed += 1
+                if completed < 2 then return end
                 if MainFrame.Parent then
                     ToggleScale.Scale = normalScale
-                    if playbackState == Enum.PlaybackState.Completed then
+                    if state == Enum.PlaybackState.Completed then
                         LastWindowSize = normalSize
                     end
                     restoreWindowGeometry(geometry)
                 end
                 Busy = false
-            end)
+            end
+            tween.Completed:Once(finishOpen)
+            positionTween.Completed:Once(finishOpen)
+            tween:Play()
+            positionTween:Play()
         else
-            -- Fecha com a mesma escala da abertura, mantendo o tamanho-base.
+            -- Fecha em direção ao botão; só oculta depois que escala e posição terminam.
             LastWindowSize = geometry.Size
+            local duration = 0.72
             local tween = TweenService:Create(
                 ToggleScale,
-                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
                 {Scale = normalScale * 0.02}
             )
             local positionTween = TweenService:Create(
                 MainFrame,
-                TweenInfo.new(0.72, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
+                TweenInfo.new(duration, Enum.EasingStyle.Quint, Enum.EasingDirection.In),
                 {Position = UDim2.fromOffset(buttonPoint.X, buttonPoint.Y)}
             )
-            tween:Play()
-            positionTween:Play()
-            tween.Completed:Once(function(playbackState)
-                if playbackState == Enum.PlaybackState.Completed and MainFrame.Parent then
+            local completed = 0
+            local allCompleted = true
+            local function finishClose(state)
+                completed += 1
+                allCompleted = allCompleted and state == Enum.PlaybackState.Completed
+                if completed < 2 then return end
+                if allCompleted and MainFrame.Parent then
                     SetBaseVisibility(false)
                 end
                 if MainFrame.Parent then
@@ -18015,7 +18025,11 @@ local function InstallBasaltExtras(Window)
                     restoreWindowGeometry(geometry)
                 end
                 Busy = false
-            end)
+            end
+            tween.Completed:Once(finishClose)
+            positionTween.Completed:Once(finishClose)
+            tween:Play()
+            positionTween:Play()
         end
     end
 
