@@ -405,7 +405,7 @@ local Templates = {
 
     --// Library \\--
     Window = {
-        Title = "Basalt",
+        Title = "",
         CornerMarks = true,
         ShowLogo = true,
         ActiveMarker = true,
@@ -515,7 +515,7 @@ local Templates = {
         FooterButtons = {}
     },
     Loading = {
-        Title = "Basalt",
+        Title = "",
         Icon = nil,
         IconSize = UDim2.fromOffset(30, 30),
 
@@ -3941,7 +3941,7 @@ do
         end
 
         local frames, elapsed = 0, 0
-        label:SetText("Basalt")
+        label:SetText("")
         connection = RunService.RenderStepped:Connect(function(dt)
             frames += 1
             elapsed += dt
@@ -3951,7 +3951,7 @@ do
             local ok, ping = pcall(LocalPlayer.GetNetworkPing, LocalPlayer)
             local latency = if ok then string.format("%.0f ms", ping * 1000) else "— ms"
             label:SetText(
-                string.format("Basalt   /   %.0f FPS   /   %s   /   %s", frames / elapsed, latency, os.date("%H:%M:%S"))
+                string.format("%.0f FPS   /   %s   /   %s", frames / elapsed, latency, os.date("%H:%M:%S"))
             )
             frames, elapsed = 0, 0
         end)
@@ -8786,7 +8786,7 @@ do
 
         local Fill = New("Frame", {
             BackgroundColor3 = "AccentColor",
-            AnchorPoint = Vector2.new(0, 1),
+            AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.fromScale(0, 0.5),
             Size = UDim2.new(0.5, 0, 0, 6),
             ZIndex = Bar.ZIndex + 1,
