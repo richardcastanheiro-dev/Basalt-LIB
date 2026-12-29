@@ -2582,8 +2582,22 @@ function Library:MakeDraggable(
     local Changed
     local InputBegan
     local InputChanged
-
+    local SmoothConnection
+    local TargetX, TargetY
+    local CurrentX, CurrentY
     local SnapGuideX, SnapGuideY
+
+    local function StopSmoothing(SnapToTarget: boolean?)
+        if SmoothConnection then
+            SmoothConnection:Disconnect()
+            SmoothConnection = nil
+        end
+
+        if SnapToTarget and TargetX and TargetY and FramePos then
+            CurrentX, CurrentY = TargetX, TargetY
+            UI.Position = UDim2.new(FramePos.X.Scale, TargetX, FramePos.Y.Scale, TargetY)
+        end
+    end
 
     local function GetSnapGuides()
         if not SnapGuideX then
@@ -2624,26 +2638,44 @@ function Library:MakeDraggable(
         end
     end
 
+    local function EndDragging(SnapToTarget: boolean?)
+        Dragging = false
+        StopSmoothing(SnapToTarget)
+        HideSnapGuides()
+
+        if Changed and Changed.Connected then
+            Changed:Disconnect()
+        end
+        Changed = nil
+    end
+
     InputBegan = DragFrame.InputBegan:Connect(function(Input: InputObject)
-        if not IsClickInput(Input) or IsMainWindow and Library.CantDragForced then
+        if not IsClickInput(Input) or (IsMainWindow and Library.CantDragForced) then
             return
         end
 
         StartPos = Input.Position
         FramePos = UI.Position
+        TargetX, TargetY = FramePos.X.Offset, FramePos.Y.Offset
+        CurrentX, CurrentY = TargetX, TargetY
+        StopSmoothing(false)
         Dragging = true
 
-        Changed = Input.Changed:Connect(function()
-            if Input.UserInputState ~= Enum.UserInputState.End then
+        SmoothConnection = RunService.RenderStepped:Connect(function(DeltaTime)
+            if not Dragging or not UI.Parent then
+                EndDragging(false)
                 return
             end
 
-            Dragging = false
-            HideSnapGuides()
+            local Alpha = 1 - math.exp(-DeltaTime * 25)
+            CurrentX += (TargetX - CurrentX) * Alpha
+            CurrentY += (TargetY - CurrentY) * Alpha
+            UI.Position = UDim2.new(FramePos.X.Scale, CurrentX, FramePos.Y.Scale, CurrentY)
+        end)
 
-            if Changed and Changed.Connected then
-                Changed:Disconnect()
-                Changed = nil
+        Changed = Input.Changed:Connect(function()
+            if Input.UserInputState == Enum.UserInputState.End then
+                EndDragging(true)
             end
         end)
     end)
@@ -2654,14 +2686,9 @@ function Library:MakeDraggable(
             or (IsMainWindow and Library.CantDragForced)
             or not (ScreenGui and ScreenGui.Parent)
         then
-            Dragging = false
-            HideSnapGuides()
-
-            if Changed and Changed.Connected then
-                Changed:Disconnect()
-                Changed = nil
+            if Dragging then
+                EndDragging(false)
             end
-
             return
         end
 
@@ -2671,13 +2698,12 @@ function Library:MakeDraggable(
             local NewY = FramePos.Y.Offset + Delta.Y
 
             if SnapConfig and SnapConfig.Enabled then
-                local ViewportSize = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+                local Camera = workspace.CurrentCamera
+                local ViewportSize = Camera and Camera.ViewportSize or Vector2.new(1920, 1080)
                 local Distance = SnapConfig.Distance or 28
                 local Margin = SnapConfig.Margin or 8
-
                 local AbsX = FramePos.X.Scale * ViewportSize.X + NewX
                 local AbsY = FramePos.Y.Scale * ViewportSize.Y + NewY
-
                 local ElemSize = UI.AbsoluteSize
                 local TargetsX, TargetsY = GetSnapEdges(ElemSize, ViewportSize, Margin, SnapConfig.AvoidCoreGui ~= false)
                 local SnappedX, SnappedXName = GetClosestSnapTarget(AbsX, TargetsX, Distance)
@@ -2695,14 +2721,13 @@ function Library:MakeDraggable(
                 if SnappedX then
                     GuideX.Position = UDim2.fromOffset(GetSnapGuideOffset(SnappedXName, SnappedX, ElemSize.X), 0)
                 end
-
                 GuideY.Visible = SnappedY ~= nil
                 if SnappedY then
                     GuideY.Position = UDim2.fromOffset(0, GetSnapGuideOffset(SnappedYName, SnappedY, ElemSize.Y))
                 end
             end
 
-            UI.Position = UDim2.new(FramePos.X.Scale, NewX, FramePos.Y.Scale, NewY)
+            TargetX, TargetY = NewX, NewY
         end
     end)
 
@@ -2710,18 +2735,14 @@ function Library:MakeDraggable(
     Library:GiveSignal(InputBegan)
 
     UI.Destroying:Once(function()
+        EndDragging(false)
+
         if InputChanged and InputChanged.Connected then
             InputChanged:Disconnect()
         end
-
         if InputBegan and InputBegan.Connected then
             InputBegan:Disconnect()
         end
-
-        if Changed and Changed.Connected then
-            Changed:Disconnect()
-        end
-
         if SnapGuideX then
             SnapGuideX:Destroy()
         end
@@ -2733,7 +2754,6 @@ function Library:MakeDraggable(
         if IdxChanged then
             table.remove(Library.Signals, IdxChanged)
         end
-
         local IdxBegan = table.find(Library.Signals, InputBegan)
         if IdxBegan then
             table.remove(Library.Signals, IdxBegan)
