@@ -12925,6 +12925,18 @@ function Library:CreateWindow(WindowInfo)
             })
         end
 
+        local LibraryNameLabel = New("TextLabel", {
+            BackgroundTransparency = 1,
+            AutomaticSize = Enum.AutomaticSize.X,
+            Size = UDim2.fromOffset(0, 1),
+            Text = "BASALT",
+            TextSize = Style.Small,
+            Font = Enum.Font.GothamBold,
+            TextColor3 = "AccentColor",
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Parent = TitleHolder,
+        })
+
         WindowTitle = New("TextLabel", {
             BackgroundTransparency = 1,
             Size = UDim2.fromOffset(0, 0),
@@ -12956,6 +12968,7 @@ function Library:CreateWindow(WindowInfo)
                 IconWidth = WindowIcon.Size.X.Offset + 6
             end
 
+            IconWidth += LibraryNameLabel.AbsoluteSize.X + 6
             local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
             local NaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
             WindowTitle.Size = if subtitleLabel
@@ -13283,6 +13296,9 @@ Container = New("Frame", {
     function Window:ChangeTitle(title)
         assert(typeof(title) == "string", "Expected string for title got: " .. typeof(title))
 
+        if FloatingHubName then
+            FloatingHubName.Text = "BASALT  |  " .. title
+        end
         WindowTitle.Text = title
         WindowInfo.Title = title
         RefreshWindowTitleSize()
@@ -16493,8 +16509,8 @@ Container = New("Frame", {
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
     local FloatingShrinkScale = 0.08
-    local FloatingOpenAnimationInfo = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-    local FloatingCloseAnimationInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+    local FloatingOpenAnimationInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local FloatingCloseAnimationInfo = TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
     local function GetFloatingButtonPosition()
         local ButtonCenter = FloatingToggleButton.AbsolutePosition + (FloatingToggleButton.AbsoluteSize / 2)
@@ -16542,17 +16558,14 @@ Container = New("Frame", {
                 FloatingWindowScale.Scale = FloatingShrinkScale
                 MainFrame.Visible = true
 
-                local OpenTween = Motion.create(MainFrame, FloatingOpenAnimationInfo, {
-                    Position = FloatingWindowPosition,
-                })
+                MainFrame.Position = FloatingWindowPosition
                 local OpenScaleTween = Motion.create(FloatingWindowScale, FloatingOpenAnimationInfo, {
                     Scale = FloatingOriginalScale,
                 })
-                OpenTween:Play()
                 OpenScaleTween:Play()
             else
                 local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingCloseAnimationInfo, {
-                    Scale = FloatingShrinkScale,
+                    Scale = 0.90,
                 })
                 CloseScaleTween.Completed:Once(function(State)
                     if State == Enum.PlaybackState.Completed and not Library.Unloaded and not Library.Toggled then
@@ -16636,16 +16649,6 @@ Container = New("Frame", {
 
     --// Floating Window Toggle \\--
     local FloatingIconAsset = "rbxassetid://115015562457461"
-    pcall(function()
-        local AssetLoader = getcustomasset or getsynasset
-        if type(writefile) == "function" and type(AssetLoader) == "function" then
-            local IconFile = "VortexFloatingIcon.png"
-            if type(isfile) ~= "function" or not isfile(IconFile) then
-                writefile(IconFile, game:HttpGet("https://raw.githubusercontent.com/richardcastanheiro-dev/Basalt-LIB/main/image.png"))
-            end
-            FloatingIconAsset = AssetLoader(IconFile)
-        end
-    end)
 
     FloatingToggleButton = New("ImageButton", {
         Name = "VortexFloatingToggle",
@@ -16678,9 +16681,9 @@ Container = New("Frame", {
         BackgroundTransparency = 0.12,
         BorderSizePixel = 0,
         Position = UDim2.new(0, -10, 0.5, 0),
-        Size = UDim2.fromOffset(160, 34),
+        Size = UDim2.fromOffset(190, 34),
         Font = Enum.Font.GothamBold,
-        Text = tostring(WindowInfo.Title or "VORTEX"),
+        Text = "BASALT  |  " .. tostring(WindowInfo.Title or "VORTEX"),
         TextColor3 = Library.Scheme.FontColor,
         TextSize = 14,
         TextXAlignment = Enum.TextXAlignment.Right,
