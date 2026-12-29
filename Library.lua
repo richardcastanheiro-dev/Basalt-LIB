@@ -845,38 +845,40 @@ function Motion.create(target, info, goal)
     return tween
 end
 
--- Countdown indicators represent elapsed time, independent of transition duration.
+-- Countdown indicators use TweenService instead of one Heartbeat connection per notification.
 function Motion.timer(bar, duration, reverse)
-    if not Motion.enabled() or duration <= 0 then
+    if not Motion.enabled() or duration <= 0 or not bar.Parent then
         return
     end
-    local elapsed = 0
-    local connection
-    local finished = false
-    local function finish()
-        if finished then
-            return
-        end
-        finished = true
-        if connection then
-            connection:Disconnect()
-            Motion.timers[connection] = nil
-        end
+
+    local currentSize = bar.Size
+    local targetScale = if reverse then 0 else 1
+    local startScale = if reverse then currentSize.X.Scale else 0
+    bar.Size = UDim2.new(startScale, currentSize.X.Offset, currentSize.Y.Scale, currentSize.Y.Offset)
+
+    local timer = TweenService:Create(
+        bar,
+        TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
+        { Size = UDim2.new(targetScale, currentSize.X.Offset, currentSize.Y.Scale, currentSize.Y.Offset) }
+    )
+
+    Motion.timers[timer] = true
+    local cleaned = false
+    local function cleanup()
+        if cleaned then return end
+        cleaned = true
+        Motion.timers[timer] = nil
+        timer:Destroy()
     end
-    connection = RunService.Heartbeat:Connect(function(dt)
-        if not Motion.enabled() or not bar.Parent then
-            finish()
-            return
+
+    timer.Completed:Once(cleanup)
+    bar.Destroying:Once(function()
+        if timer.PlaybackState == Enum.PlaybackState.Playing then
+            timer:Cancel()
         end
-        elapsed += dt
-        local t = math.min(elapsed / duration, 1)
-        bar.Size = UDim2.new(if reverse then 1 - t else t, 0, bar.Size.Y.Scale, bar.Size.Y.Offset)
-        if t >= 1 then
-            finish()
-        end
+        cleanup()
     end)
-    Motion.timers[connection] = true
-    bar.Destroying:Once(finish)
+    timer:Play()
 end
 
 local function Trim(Text: string)
@@ -17693,7 +17695,8 @@ Library:GiveSignal(Teams.ChildRemoved:Connect(OnTeamChange))
 function Library:Unload()
     Library.Unloaded = true
     for timer in Motion.timers do
-        timer:Disconnect()
+        timer:Cancel()
+        timer:Destroy()
     end
     table.clear(Motion.timers)
     for view in table.clone(Motion.views) do
