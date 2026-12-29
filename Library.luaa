@@ -12640,7 +12640,8 @@ function Library:CreateWindow(WindowInfo)
         AvoidCoreGui = WindowInfo.SnapAvoidCoreGui,
     }
 
-    local InitialLeftWidth = math.ceil(WindowInfo.Size.X.Offset * 0.3)
+    -- Largura dedicada para a navegação vertical à esquerda.
+    local InitialLeftWidth = math.clamp(math.floor(WindowInfo.Size.X.Offset * 0.28), 176, 210)
     local IsCompact = WindowInfo.SidebarCompacted
     local LastExpandedWidth = InitialLeftWidth
     local RefreshWindowTitleSize
@@ -13301,16 +13302,21 @@ function Library:CreateWindow(WindowInfo)
         --// Left Sidebar \\--
         Tabs = New("ScrollingFrame", {
             Name = "LeftSidebar",
+            Active = true,
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
             BackgroundColor3 = "SidebarColor",
+            BackgroundTransparency = 0,
             BorderSizePixel = 0,
+            CanvasPosition = Vector2.zero,
             CanvasSize = UDim2.fromScale(0, 0),
+            ClipsDescendants = true,
             Position = UDim2.fromOffset(0, 49),
             ScrollBarImageColor3 = "AccentColor",
             ScrollBarImageTransparency = 0.35,
             ScrollBarThickness = 2,
             ScrollingDirection = Enum.ScrollingDirection.Y,
             Size = UDim2.new(0, InitialLeftWidth, 1, -70),
+            ZIndex = 2,
             Parent = MainFrame,
         })
         New("UIListLayout", {
@@ -13679,7 +13685,7 @@ function Library:CreateWindow(WindowInfo)
     end
 
     function Window:SetSidebarWidth(Width)
-        Width = math.clamp(tonumber(Width) or InitialLeftWidth, WindowInfo.SidebarCompactWidth, math.max(WindowInfo.MinSidebarWidth, MainFrame.AbsoluteSize.X * 0.55))
+        Width = math.clamp(tonumber(Width) or InitialLeftWidth, WindowInfo.SidebarCompactWidth, math.max(WindowInfo.SidebarCompactWidth, math.min(MainFrame.AbsoluteSize.X * 0.55, math.max(WindowInfo.MinSidebarWidth, WindowInfo.SidebarCompactWidth))))
         if Width > WindowInfo.SidebarCompactWidth then
             LastExpandedWidth = Width
         end
@@ -15471,7 +15477,7 @@ function Library:CreateWindow(WindowInfo)
             TabButton = New("TextButton", {
                 BackgroundColor3 = "SelectedColor",
                 BackgroundTransparency = 1,
-                Size = UDim2.fromOffset(132, 36),
+                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, 40),
                 Text = "",
                 LayoutOrder = Order,
                 Parent = Tabs,
