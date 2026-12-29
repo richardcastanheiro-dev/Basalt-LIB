@@ -12946,24 +12946,9 @@ function Library:CreateWindow(WindowInfo)
             TextSize = Style.WindowTitle,
             TextTruncate = Enum.TextTruncate.None,
             TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = WindowInfo.Subtitle ~= "" and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center,
+            TextYAlignment = Enum.TextYAlignment.Center,
             Parent = TitleHolder,
         })
-
-
-        if WindowInfo.Subtitle ~= "" then
-            subtitleLabel = New("TextLabel", {
-                BackgroundTransparency = 1,
-                Position = UDim2.new(0, 0, 1, -Style.Grid * 4),
-                Size = UDim2.new(1, 0, 0, Style.Grid * 4),
-                Text = WindowInfo.Subtitle,
-                TextSize = Style.Small,
-                TextColor3 = "SecondaryColor",
-                TextXAlignment = Enum.TextXAlignment.Left,
-                TextTruncate = Enum.TextTruncate.AtEnd,
-                Parent = WindowTitle,
-            })
-        end
 
         RefreshWindowTitleSize = function()
             local IconWidth = 0
