@@ -12950,16 +12950,6 @@ function Library:CreateWindow(WindowInfo)
             Parent = TitleHolder,
         })
 
-        local LibraryNameLabel = New("TextLabel", {
-            AutomaticSize = Enum.AutomaticSize.XY,
-            BackgroundTransparency = 1,
-            FontFace = "Mono",
-            Text = "BASALT",
-            TextColor3 = "SecondaryColor",
-            TextSize = Style.Small,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Parent = TitleHolder,
-        })
 
         if WindowInfo.Subtitle ~= "" then
             subtitleLabel = New("TextLabel", {
@@ -12981,7 +12971,7 @@ function Library:CreateWindow(WindowInfo)
                 IconWidth = WindowIcon.Size.X.Offset + 6
             end
 
-            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 58)
+            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
             local NaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
             WindowTitle.Size = if subtitleLabel
                 then UDim2.fromOffset(MaxWidth, Style.Grid * 9)
