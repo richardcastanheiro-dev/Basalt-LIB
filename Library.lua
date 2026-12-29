@@ -16490,8 +16490,9 @@ Container = New("Frame", {
     local FloatingWindowPosition = MainFrame.Position
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
-    local FloatingShrinkScale = 0.025
-    local FloatingAnimationInfo = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local FloatingShrinkScale = 0.08
+    local FloatingOpenAnimationInfo = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    local FloatingCloseAnimationInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
 
     local function GetFloatingButtonPosition()
         local ButtonCenter = FloatingToggleButton.AbsolutePosition + (FloatingToggleButton.AbsoluteSize / 2)
@@ -16539,33 +16540,26 @@ Container = New("Frame", {
                 FloatingWindowScale.Scale = FloatingShrinkScale
                 MainFrame.Visible = true
 
-                local OpenTween = Motion.create(MainFrame, FloatingAnimationInfo, {
+                local OpenTween = Motion.create(MainFrame, FloatingOpenAnimationInfo, {
                     Position = FloatingWindowPosition,
                 })
-                local OpenScaleTween = Motion.create(FloatingWindowScale, FloatingAnimationInfo, {
+                local OpenScaleTween = Motion.create(FloatingWindowScale, FloatingOpenAnimationInfo, {
                     Scale = FloatingOriginalScale,
                 })
                 OpenTween:Play()
                 OpenScaleTween:Play()
             else
-                local OriginalSize = MainFrame.Size
-                local OriginalPosition = MainFrame.Position
-                local TargetPosition = GetFloatingButtonPosition()
-                local CloseTween = Motion.create(MainFrame, FloatingAnimationInfo, {
-                    Position = TargetPosition,
-                })
-                local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingAnimationInfo, {
+                local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingCloseAnimationInfo, {
                     Scale = FloatingShrinkScale,
                 })
-                CloseTween.Completed:Once(function(State)
+                CloseScaleTween.Completed:Once(function(State)
                     if State == Enum.PlaybackState.Completed and not Library.Unloaded and not Library.Toggled then
                         MainFrame.Visible = false
-                        MainFrame.Size = FloatingWindowSize or OriginalSize
-                        MainFrame.Position = FloatingWindowPosition or OriginalPosition
+                        MainFrame.Size = FloatingWindowSize or MainFrame.Size
+                        MainFrame.Position = FloatingWindowPosition or MainFrame.Position
                         FloatingWindowScale.Scale = FloatingOriginalScale
                     end
                 end)
-                CloseTween:Play()
                 CloseScaleTween:Play()
             end
         elseif Motion.enabled() and Library.Animations.ToggleWindow == true then
@@ -16701,6 +16695,10 @@ Container = New("Frame", {
         CornerRadius = UDim.new(0, 8),
         Parent = FloatingHubName,
     })
+    local FloatingButtonScale = New("UIScale", {
+        Scale = 1,
+        Parent = FloatingToggleButton,
+    })
     local FloatingDragging = false
     local FloatingDragInput = nil
     local FloatingDragStart = nil
@@ -16757,6 +16755,15 @@ Container = New("Frame", {
             )
         end
     end))
+
+    FloatingToggleButton.MouseEnter:Connect(function()
+        if not FloatingDragging then
+            Motion.create(FloatingButtonScale, Library.TweenInfo, { Scale = 1.08 }):Play()
+        end
+    end)
+    FloatingToggleButton.MouseLeave:Connect(function()
+        Motion.create(FloatingButtonScale, Library.TweenInfo, { Scale = 1 }):Play()
+    end)
 
     FloatingToggleButton.MouseButton1Click:Connect(function()
         if FloatingMoved then
