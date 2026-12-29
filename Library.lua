@@ -12950,17 +12950,36 @@ function Library:CreateWindow(WindowInfo)
             Parent = TitleHolder,
         })
 
+        if WindowInfo.Subtitle ~= "" then
+            subtitleLabel = New("TextLabel", {
+                BackgroundTransparency = 1,
+                Size = UDim2.fromOffset(0, 0),
+                Text = WindowInfo.Subtitle,
+                TextSize = Style.Small,
+                TextColor3 = "SecondaryColor",
+                TextXAlignment = Enum.TextXAlignment.Left,
+                TextYAlignment = Enum.TextYAlignment.Center,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                Parent = TitleHolder,
+            })
+        end
+
         RefreshWindowTitleSize = function()
             local IconWidth = 0
             if WindowIcon and WindowIcon.Visible then
                 IconWidth = WindowIcon.Size.X.Offset + 6
             end
 
-            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
-            local NaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
-            WindowTitle.Size = if subtitleLabel
-                then UDim2.fromOffset(MaxWidth, Style.Grid * 9)
-                else UDim2.new(0, math.min(NaturalWidth, MaxWidth), 1, 0)
+            local AvailableWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
+            local TitleNaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
+            local SubtitleNaturalWidth = subtitleLabel and Library:GetTextBounds(subtitleLabel.Text, Library.Scheme.Font, subtitleLabel.TextSize) or 0
+            local InlineGap = subtitleLabel and 6 or 0
+            local TitleWidth = math.min(TitleNaturalWidth, math.max(0, AvailableWidth - math.min(SubtitleNaturalWidth, AvailableWidth * 0.45) - InlineGap))
+            WindowTitle.Size = UDim2.new(0, TitleWidth, 1, 0)
+
+            if subtitleLabel then
+                subtitleLabel.Size = UDim2.new(0, math.max(0, math.min(SubtitleNaturalWidth, AvailableWidth - TitleWidth - InlineGap)), 1, 0)
+            end
         end
         RefreshWindowTitleSize()
 
@@ -16490,6 +16509,8 @@ Container = New("Frame", {
     local FloatingToggleButton = nil
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
+    local WindowTransitionId = 0
+    local WindowTransitionPosition = MainFrame.Position
 
     function Window:Toggle(Value: boolean?)
         if Value ~= nil and Library.Toggled == Value and MainFrame.Visible == Value then
@@ -16515,7 +16536,6 @@ Container = New("Frame", {
         FloatingToggleRequested = false
         FloatingCloseRequested = false
 
-        -- Instant window visibility avoids scale/position corruption from interrupted tweens.
         if FadeGroup then
             MainFrame.Parent = ScreenGui
             FadeGroup:Destroy()
@@ -16525,7 +16545,32 @@ Container = New("Frame", {
             FloatingWindowScale.Scale = FloatingOriginalScale
         end
         MainFrame.Parent = ScreenGui
-        MainFrame.Visible = Library.Toggled
+
+        WindowTransitionId += 1
+        local ThisTransition = WindowTransitionId
+        local SlideOffset = UDim2.fromOffset(0, 9)
+
+        if Library.Toggled then
+            MainFrame.Visible = true
+            MainFrame.Position = WindowTransitionPosition + SlideOffset
+            local OpenTween = Motion.create(MainFrame, TweenInfo.new(0.19, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+                Position = WindowTransitionPosition,
+            })
+            OpenTween:Play()
+        else
+            WindowTransitionPosition = MainFrame.Position
+            local CloseTween = Motion.create(MainFrame, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+                Position = WindowTransitionPosition + SlideOffset,
+            })
+            CloseTween:Play()
+            CloseTween.Completed:Once(function()
+                if ThisTransition ~= WindowTransitionId or Library.Toggled then
+                    return
+                end
+                MainFrame.Visible = false
+                MainFrame.Position = WindowTransitionPosition
+            end)
+        end
 
         if WindowInfo.UnlockMouseWhileOpen then
             ModalElement.Modal = Library.Toggled
