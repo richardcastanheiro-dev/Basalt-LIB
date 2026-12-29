@@ -4172,8 +4172,22 @@ function Library:AddContextMenu(
         Menu.Parent = nil
         Menu.Parent = TargetParent
 
-        SetPosition()
         local TargetSize = GetTargetSize()
+
+        -- Mantém o menu dentro da tela; se não couber abaixo do controle,
+        -- abre acima dele em vez de cortar as opções.
+        local Viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+        local MenuWidth = TargetSize.X.Offset
+        local MenuHeight = TargetSize.Y.Offset
+        local MenuX = Holder.AbsolutePosition.X
+        local MenuY = Holder.AbsolutePosition.Y + Holder.AbsoluteSize.Y + 2
+        if MenuY + MenuHeight > Viewport.Y - 8 then
+            MenuY = Holder.AbsolutePosition.Y - MenuHeight - 2
+        end
+        MenuX = math.clamp(MenuX, 8, math.max(8, Viewport.X - MenuWidth - 8))
+        MenuY = math.clamp(MenuY, 8, math.max(8, Viewport.Y - MenuHeight - 8))
+        Menu.Position = UDim2.fromOffset(math.floor(MenuX), math.floor(MenuY))
+        Menu.ZIndex = NestedParent and NestedParent.Menu.ZIndex + 1 or 2000
 
         if typeof(ActiveCallback) == "function" then
             Library:SafeCallback(ActiveCallback, true)
@@ -13044,13 +13058,15 @@ function Library:CreateWindow(WindowInfo)
         end
 
         WindowTitle = New("TextLabel", {
+            Name = "HubTitle",
             BackgroundTransparency = 1,
             Size = UDim2.fromOffset(0, 0),
             Text = (type(WindowInfo.Title) == "string" and WindowInfo.Title ~= "") and WindowInfo.Title or "VORTEX",
-            TextSize = Style.WindowTitle,
+            TextSize = 18,
             TextTruncate = Enum.TextTruncate.AtEnd,
             TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = WindowInfo.Subtitle ~= "" and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center,
+            TextYAlignment = Enum.TextYAlignment.Center,
+            ZIndex = 20,
             Parent = TitleHolder,
         })
 
@@ -13067,7 +13083,22 @@ function Library:CreateWindow(WindowInfo)
                 else UDim2.new(0, math.min(NaturalWidth, MaxWidth), 1, 0)
         end
         RefreshWindowTitleSize()
-        
+        if WindowIcon then
+            WindowIcon.ZIndex = 20
+        end
+        Library:GiveSignal(TitleHolder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+            if RefreshWindowTitleSize then
+                RefreshWindowTitleSize()
+            end
+        end))
+        Library:GiveSignal(MainFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+            task.defer(function()
+                if RefreshWindowTitleSize and TitleHolder.Parent then
+                    RefreshWindowTitleSize()
+                end
+            end)
+        end))
+
         --// Top Right Bar \\--
         RightWrapper = New("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
