@@ -448,7 +448,7 @@ local Templates = {
 
         CornerRadius = Style.Radius,
         NotifySide = "Right",
-        ShowCustomCursor = true,
+        ShowCustomCursor = false,
 
         Font = Style.Body,
         ToggleKeybind = Enum.KeyCode.RightControl,
