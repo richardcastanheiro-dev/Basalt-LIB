@@ -480,7 +480,7 @@ local Templates = {
             CornerRadius = Style.Radius,
             Indicator = true,
             IndicatorWidth = 2,
-            IndicatorHeight = 20,
+            IndicatorHeight = 24,
         },
     },
     Groupbox = {
@@ -12548,7 +12548,7 @@ function Library:CreateWindow(WindowInfo)
 
     Library.Animations = WindowInfo.Animations
     Library.TabTransitionInfo = TweenInfo.new(
-        math.clamp(WindowInfo.TabTransitionTime or Style.Slow, Style.Fast, Style.Slow),
+        math.clamp(WindowInfo.TabTransitionTime or Style.Slow, 0, Style.Slow),
         Enum.EasingStyle.Quad,
         Enum.EasingDirection.Out
     )
@@ -13544,20 +13544,20 @@ Container = New("Frame", {
                 Button.Subtitle.Visible = not IsCompact
             end
             if Button.Button then
-                Button.Button.Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, not IsCompact and 48 or 40)
+                Button.Button.Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, not IsCompact and 56 or 44)
             end
             if not Button.Icon then
                 continue
             end
 
-            Button.Padding.PaddingBottom = UDim.new(0, IsCompact and 6 or 11)
+            Button.Padding.PaddingBottom = UDim.new(0, IsCompact and 8 or 14)
             Button.Padding.PaddingLeft = UDim.new(0, IsCompact and 6 or 12)
             Button.Padding.PaddingRight = UDim.new(0, IsCompact and 6 or 12)
-            Button.Padding.PaddingTop = UDim.new(0, IsCompact and 6 or 11)
+            Button.Padding.PaddingTop = UDim.new(0, IsCompact and 8 or 14)
             Button.Icon.SizeConstraint = IsCompact and Enum.SizeConstraint.RelativeXY or Enum.SizeConstraint.RelativeYY
             Button.Icon.AnchorPoint = IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
             Button.Icon.Position = IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 8, 0.5, 0)
-            Button.Icon.Size = UDim2.fromOffset(18, 18)
+            Button.Icon.Size = UDim2.fromOffset(20, 20)
         end
     end
 
@@ -13746,7 +13746,7 @@ Container = New("Frame", {
             TabButton = New("TextButton", {
                 BackgroundColor3 = "SelectedColor",
                 BackgroundTransparency = 1,
-                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, not IsCompact and 48 or 40),
+                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, not IsCompact and 56 or 44),
                 Text = "",
                 LayoutOrder = Order,
                 Parent = Tabs,
@@ -13778,10 +13778,10 @@ Container = New("Frame", {
                 Parent = TabButton,
             })
             local ButtonPadding = New("UIPadding", {
-                PaddingBottom = UDim.new(0, IsCompact and 6 or 11),
+                PaddingBottom = UDim.new(0, IsCompact and 8 or 14),
                 PaddingLeft = UDim.new(0, IsCompact and 6 or 12),
                 PaddingRight = UDim.new(0, IsCompact and 6 or 12),
-                PaddingTop = UDim.new(0, IsCompact and 6 or 11),
+                PaddingTop = UDim.new(0, IsCompact and 8 or 14),
                 Parent = ButtonHolder,
             })
             local TabTextHolder = New("Frame", {
@@ -13802,7 +13802,7 @@ Container = New("Frame", {
                 AutomaticSize = Enum.AutomaticSize.X,
                 BackgroundTransparency = 1,
                 LayoutOrder = 1,
-                Size = UDim2.fromOffset(0, 36),
+                Size = UDim2.fromOffset(0, 42),
                 Text = Name,
                 TextSize = Style.Heading,
                 TextTransparency = 0.5,
@@ -13816,7 +13816,7 @@ Container = New("Frame", {
                     AutomaticSize = Enum.AutomaticSize.X,
                     BackgroundTransparency = 1,
                     LayoutOrder = 2,
-                    Size = UDim2.fromOffset(0, 36),
+                    Size = UDim2.fromOffset(0, 42),
                     Text = tostring(Subtitle),
                     TextColor3 = "SecondaryColor",
                     TextSize = Style.Small,
@@ -13835,7 +13835,7 @@ Container = New("Frame", {
                     ImageColor3 = Icon.Custom and "WhiteColor" or "AccentColor",
                     ImageTransparency = 0.5,
                     Position = IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 8, 0.5, 0),
-                    Size = UDim2.fromOffset(18, 18),
+                    Size = UDim2.fromOffset(20, 20),
                     SizeConstraint = Enum.SizeConstraint.RelativeYY,
                     Parent = ButtonHolder,
                 })
