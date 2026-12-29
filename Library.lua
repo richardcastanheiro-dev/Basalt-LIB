@@ -9040,7 +9040,6 @@ do
                 StopTween(fillTween, true)
                 fillTween = nil
             end
-            local dt = 0
             while IsDragInput(Input) and not Slider.Destroyed do
                 local Location = if Input.UserInputType == Enum.UserInputType.Touch then Input.Position.X else UserInputService:GetMouseLocation().X
                 local Scale = math.clamp((Location - Bar.AbsolutePosition.X) / math.max(1, Bar.AbsoluteSize.X), 0, 1)
@@ -9056,7 +9055,7 @@ do
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
                 Fill.Size = UDim2.new(x, 0, 0, 4)
-                dt = RunService.RenderStepped:Wait()
+                RunService.RenderStepped:Wait()
             end
             draggingFill = false
             if not Slider.Destroyed and not Library.Unloaded then
@@ -16506,7 +16505,7 @@ Container = New("Frame", {
     local FloatingWindowPosition = MainFrame.Position
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
-    local FloatingShrinkScale = 0.08
+    local FloatingShrinkScale = 0.94
     local FloatingOpenAnimationInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
     local FloatingCloseAnimationInfo = TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -16563,7 +16562,7 @@ Container = New("Frame", {
                 OpenScaleTween:Play()
             else
                 local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingCloseAnimationInfo, {
-                    Scale = 0.90,
+                    Scale = FloatingShrinkScale,
                 })
                 CloseScaleTween.Completed:Once(function(State)
                     if State == Enum.PlaybackState.Completed and not Library.Unloaded and not Library.Toggled then
@@ -16761,7 +16760,7 @@ Container = New("Frame", {
 
     FloatingToggleButton.MouseEnter:Connect(function()
         if not FloatingDragging then
-            Motion.create(FloatingButtonScale, Library.TweenInfo, { Scale = 1.08 }):Play()
+            Motion.create(FloatingButtonScale, Library.TweenInfo, { Scale = 1.04 }):Play()
         end
     end)
     FloatingToggleButton.MouseLeave:Connect(function()
