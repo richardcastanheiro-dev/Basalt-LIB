@@ -13689,8 +13689,6 @@ function Library:CreateWindow(WindowInfo)
         end
     end
 
-    ApplyCompact()
-
     function Window:GetSize()
         return MainFrame.Size
     end
@@ -13745,6 +13743,9 @@ function Library:CreateWindow(WindowInfo)
         end
         return Width
     end
+
+    -- Executa somente depois que GetSidebarWidth e SetSidebarWidth existem.
+    ApplyCompact()
 
     function Window:ShowTabInfo(Name, Description)
         CurrentTabLabel.Text = if WindowInfo.ActiveMarker then "▏ " .. Name else Name
