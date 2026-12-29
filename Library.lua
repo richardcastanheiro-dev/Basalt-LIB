@@ -8787,8 +8787,8 @@ do
         local Fill = New("Frame", {
             BackgroundColor3 = "AccentColor",
             AnchorPoint = Vector2.new(0, 1),
-            Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(0.5, 0, 0, 4),
+            Position = UDim2.fromScale(0, 0.5),
+            Size = UDim2.new(0.5, 0, 0, 6),
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
         })
@@ -8797,7 +8797,7 @@ do
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundColor3 = "FontColor",
             Position = UDim2.new(0.5, 0, 0.5, 0),
-            Size = UDim2.fromOffset(10, 10),
+            Size = UDim2.fromOffset(12, 12),
             ZIndex = Bar.ZIndex + 2,
             Parent = Bar,
         })
@@ -8875,7 +8875,7 @@ do
 
             local Range = Slider.Max - Slider.Min
             local X = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-            local goal = UDim2.new(X, 0, 0, 4)
+            local goal = UDim2.new(X, 0, 0, 6)
             Knob.Position = UDim2.new(X, 0, 0.5, 0)
             if fillTween then
                 StopTween(fillTween, true)
@@ -9069,7 +9069,7 @@ do
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
                 local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
                 local current = Fill.Size.X.Scale
-                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, 4)
+                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, 6)
                 Knob.Position = UDim2.new(current + (x - current) * alpha, 0, 0.5, 0)
                 dt = RunService.RenderStepped:Wait()
             end
@@ -9077,7 +9077,7 @@ do
             if not Slider.Destroyed and not Library.Unloaded then
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, 4) })
+                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, 6) })
                 Knob.Position = UDim2.new(x, 0, 0.5, 0)
                 fillTween:Play()
             end
@@ -16660,10 +16660,8 @@ Container = New("Frame", {
     pcall(function()
         local AssetLoader = getcustomasset or getsynasset
         if type(writefile) == "function" and type(AssetLoader) == "function" then
-            local IconFile = "VortexFloatingIcon.png"
-            if type(isfile) ~= "function" or not isfile(IconFile) then
-                writefile(IconFile, game:HttpGet("https://raw.githubusercontent.com/richardcastanheiro-dev/Basalt-LIB/main/image.png"))
-            end
+            local IconFile = "LunarisFloatingIcon.png"
+            writefile(IconFile, game:HttpGet("https://raw.githubusercontent.com/richardcastanheiro-dev/Basalt-LIB/main/image.png"))
             FloatingIconAsset = AssetLoader(IconFile)
         end
     end)
@@ -16691,32 +16689,6 @@ Container = New("Frame", {
         ScaleType = Enum.ScaleType.Fit,
         ZIndex = 1001,
         Parent = FloatingToggleButton,
-    })
-    local FloatingHubName = New("TextLabel", {
-        Name = "FloatingHubName",
-        AnchorPoint = Vector2.new(1, 0.5),
-        BackgroundColor3 = Library.Scheme.MainColor,
-        BackgroundTransparency = 0.12,
-        BorderSizePixel = 0,
-        Position = UDim2.new(0, -10, 0.5, 0),
-        Size = UDim2.fromOffset(160, 34),
-        Font = Enum.Font.GothamBold,
-        Text = tostring(WindowInfo.Title or "VORTEX"),
-        TextColor3 = Library.Scheme.FontColor,
-        TextSize = 14,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        ZIndex = 1001,
-        Parent = FloatingToggleButton,
-    })
-    New("UIPadding", {
-        PaddingLeft = UDim.new(0, 8),
-        PaddingRight = UDim.new(0, 10),
-        Parent = FloatingHubName,
-    })
-    New("UICorner", {
-        CornerRadius = UDim.new(0, 8),
-        Parent = FloatingHubName,
     })
     local FloatingDragging = false
     local FloatingDragInput = nil
