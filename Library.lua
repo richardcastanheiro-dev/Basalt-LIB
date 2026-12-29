@@ -8790,7 +8790,7 @@ do
             BackgroundColor3 = "AccentColor",
             AnchorPoint = Vector2.new(0, 1),
             Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(0.5, 0, 0, Style.Stroke * 2),
+            Size = UDim2.new(0.5, 0, 0, 4),
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
         })
@@ -8864,7 +8864,7 @@ do
 
             local Range = Slider.Max - Slider.Min
             local X = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-            local goal = UDim2.new(X, 0, 0, Style.Stroke * 2)
+            local goal = UDim2.new(X, 0, 0, 4)
             if fillTween then
                 StopTween(fillTween, true)
                 fillTween = nil
@@ -9055,16 +9055,14 @@ do
                 end
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
-                local current = Fill.Size.X.Scale
-                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, Style.Stroke * 2)
+                Fill.Size = UDim2.new(x, 0, 0, 4)
                 dt = RunService.RenderStepped:Wait()
             end
             draggingFill = false
             if not Slider.Destroyed and not Library.Unloaded then
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, Style.Stroke * 2) })
+                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, 4) })
                 fillTween:Play()
             end
 
@@ -12525,6 +12523,7 @@ function Library:CreateWindow(WindowInfo)
     local MainFrame
     local DividerLine
     local TitleHolder
+    local FloatingHubName
     local WindowTitle
     local subtitleLabel
     local WindowIcon
@@ -12927,8 +12926,7 @@ function Library:CreateWindow(WindowInfo)
 
         local LibraryNameLabel = New("TextLabel", {
             BackgroundTransparency = 1,
-            AutomaticSize = Enum.AutomaticSize.X,
-            Size = UDim2.fromOffset(0, 1),
+            Size = UDim2.fromOffset(46, 1),
             Text = "BASALT",
             TextSize = Style.Small,
             Font = Enum.Font.GothamBold,
@@ -12942,7 +12940,7 @@ function Library:CreateWindow(WindowInfo)
             Size = UDim2.fromOffset(0, 0),
             Text = WindowInfo.Title,
             TextSize = Style.WindowTitle,
-            TextTruncate = Enum.TextTruncate.AtEnd,
+            TextTruncate = Enum.TextTruncate.None,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = WindowInfo.Subtitle ~= "" and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center,
             Parent = TitleHolder,
@@ -16674,7 +16672,7 @@ Container = New("Frame", {
         ZIndex = 1001,
         Parent = FloatingToggleButton,
     })
-    local FloatingHubName = New("TextLabel", {
+    FloatingHubName = New("TextLabel", {
         Name = "FloatingHubName",
         AnchorPoint = Vector2.new(1, 0.5),
         BackgroundColor3 = Library.Scheme.MainColor,
