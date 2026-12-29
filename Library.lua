@@ -13552,7 +13552,7 @@ Container = New("Frame", {
                 Button.Subtitle.Visible = not IsCompact
             end
             if Button.Button then
-                Button.Button.Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, (Button.Subtitle and not IsCompact) and 44 or 36)
+                Button.Button.Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, not IsCompact and 48 or 40)
             end
             if not Button.Icon then
                 continue
@@ -13740,75 +13740,39 @@ Container = New("Frame", {
                 })
             end
 
+            local TabTextHolder = New("Frame", {
+                BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(30, 0),
+                Size = UDim2.new(1, -38, 1, 0),
+                Parent = ButtonHolder,
+            })
+            New("UIListLayout", {
+                FillDirection = Enum.FillDirection.Horizontal,
+                HorizontalAlignment = Enum.HorizontalAlignment.Left,
+                Padding = UDim.new(0, 7),
+                SortOrder = Enum.SortOrder.LayoutOrder,
+                VerticalAlignment = Enum.VerticalAlignment.Center,
+                Parent = TabTextHolder,
+            })
             TabLabel = New("TextLabel", {
                 AutomaticSize = Enum.AutomaticSize.X,
                 BackgroundTransparency = 1,
-                LayoutOrder = 2,
-                Size = UDim2.fromOffset(0, 16),
-                Text = Name,
-                TextSize = Style.Small,
-                TextTransparency = 0.5,
-                Parent = TabButton,
-            })
-        else
-            TabButton = New("TextButton", {
-                BackgroundColor3 = "SelectedColor",
-                BackgroundTransparency = 1,
-                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, (Subtitle and Subtitle ~= "" and not IsCompact) and 44 or 36),
-                Text = "",
-                LayoutOrder = Order,
-                Parent = Tabs,
-            })
-            New("UICorner", {
-                CornerRadius = UDim.new(0, TabButtonsStyle.CornerRadius),
-                Parent = TabButton,
-            })
-
-            if TabButtonsStyle.Indicator then
-                TabIndicator = New("Frame", {
-                    AnchorPoint = Vector2.new(0, 0.5),
-                    BackgroundColor3 = "AccentColor",
-                    BackgroundTransparency = 1,
-                    Position = UDim2.new(0, 0, 0.5, 0),
-                    Size = UDim2.fromOffset(TabButtonsStyle.IndicatorWidth, TabButtonsStyle.IndicatorHeight),
-                    Parent = TabButton,
-                })
-
-                New("UICorner", {
-                    CornerRadius = UDim.new(1, 0),
-                    Parent = TabIndicator,
-                })
-            end
-
-            local ButtonHolder = New("Frame", {
-                BackgroundTransparency = 1,
-                Size = UDim2.fromScale(1, 1),
-                Parent = TabButton,
-            })
-            local ButtonPadding = New("UIPadding", {
-                PaddingBottom = UDim.new(0, IsCompact and 6 or 11),
-                PaddingLeft = UDim.new(0, IsCompact and 6 or 12),
-                PaddingRight = UDim.new(0, IsCompact and 6 or 12),
-                PaddingTop = UDim.new(0, IsCompact and 6 or 11),
-                Parent = ButtonHolder,
-            })
-            TabLabel = New("TextLabel", {
-                BackgroundTransparency = 1,
-                Position = UDim2.fromOffset(30, (Subtitle and Subtitle ~= "") and 3 or 0),
-                Size = UDim2.new(1, -30, 0, (Subtitle and Subtitle ~= "") and 18 or 36),
+                LayoutOrder = 1,
+                Size = UDim2.fromOffset(0, 36),
                 Text = Name,
                 TextSize = Style.Heading,
                 TextTransparency = 0.5,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextYAlignment = Enum.TextYAlignment.Center,
                 Visible = not IsCompact,
-                Parent = ButtonHolder,
+                Parent = TabTextHolder,
             })
             if Subtitle and tostring(Subtitle) ~= "" then
                 TabSubtitle = New("TextLabel", {
+                    AutomaticSize = Enum.AutomaticSize.X,
                     BackgroundTransparency = 1,
-                    Position = UDim2.fromOffset(30, 21),
-                    Size = UDim2.new(1, -30, 0, 13),
+                    LayoutOrder = 2,
+                    Size = UDim2.fromOffset(0, 36),
                     Text = tostring(Subtitle),
                     TextColor3 = "SecondaryColor",
                     TextSize = Style.Small,
@@ -13817,7 +13781,7 @@ Container = New("Frame", {
                     TextYAlignment = Enum.TextYAlignment.Center,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     Visible = not IsCompact,
-                    Parent = ButtonHolder,
+                    Parent = TabTextHolder,
                 })
             end
 
