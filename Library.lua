@@ -16503,23 +16503,8 @@ Container = New("Frame", {
     local FloatingCloseRequested = false
     local FloatingToggleRequested = false
     local FloatingToggleButton = nil
-    local FloatingWindowSize = MainFrame.Size
-    local FloatingWindowPosition = MainFrame.Position
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
-    local FloatingShrinkScale = 0.08
-    local FloatingTransitionId = 0
-    local FloatingAnimationInfo = TweenInfo.new(Library.IsMobile and 0.10 or 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-
-    local function GetFloatingButtonPosition()
-        local ButtonCenter = FloatingToggleButton.AbsolutePosition + (FloatingToggleButton.AbsoluteSize / 2)
-        local FrameSize = MainFrame.AbsoluteSize
-        local Anchor = MainFrame.AnchorPoint
-        return UDim2.fromOffset(
-            ButtonCenter.X - FrameSize.X * 0.5 + FrameSize.X * Anchor.X,
-            ButtonCenter.Y - FrameSize.Y * 0.5 + FrameSize.Y * Anchor.Y
-        )
-    end
 
     function Window:Toggle(Value: boolean?)
         if Value ~= nil and Library.Toggled == Value and MainFrame.Visible == Value then
@@ -16542,101 +16527,20 @@ Container = New("Frame", {
             Library.Toggled = not Library.Toggled
         end
 
-        FloatingTransitionId += 1
-        local ThisTransition = FloatingTransitionId
-        local UseFloatingToggleAnimation = FloatingToggleButton ~= nil and not Library.IsMobile
         FloatingToggleRequested = false
         FloatingCloseRequested = false
 
-        if UseFloatingToggleAnimation and Motion.enabled() and FloatingWindowScale then
+        -- Instant window visibility avoids scale/position corruption from interrupted tweens.
+        if FadeGroup then
             MainFrame.Parent = ScreenGui
-
-            if Library.Toggled then
-                if FloatingWindowScale.Scale >= FloatingOriginalScale * 0.9 then
-                    FloatingWindowPosition = MainFrame.Position
-                    FloatingWindowSize = MainFrame.Size
-                end
-
-                MainFrame.Position = GetFloatingButtonPosition()
-                FloatingWindowScale.Scale = FloatingShrinkScale
-                MainFrame.Visible = true
-
-                local OpenTween = Motion.create(MainFrame, FloatingAnimationInfo, {
-                    Position = FloatingWindowPosition,
-                })
-                local OpenScaleTween = Motion.create(FloatingWindowScale, FloatingAnimationInfo, {
-                    Scale = FloatingOriginalScale,
-                })
-                OpenTween:Play()
-                OpenScaleTween:Play()
-            else
-                local TargetPosition = GetFloatingButtonPosition()
-                local CloseTween = Motion.create(MainFrame, FloatingAnimationInfo, {
-                    Position = TargetPosition,
-                })
-                local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingAnimationInfo, {
-                    Scale = FloatingShrinkScale,
-                })
-                CloseTween.Completed:Once(function(State)
-                    if State == Enum.PlaybackState.Completed
-                        and ThisTransition == FloatingTransitionId
-                        and not Library.Unloaded
-                        and not Library.Toggled
-                    then
-                        MainFrame.Visible = false
-                        MainFrame.Size = FloatingWindowSize
-                        MainFrame.Position = FloatingWindowPosition
-                        FloatingWindowScale.Scale = FloatingOriginalScale
-                    end
-                end)
-                CloseTween:Play()
-                CloseScaleTween:Play()
-            end
-        elseif Library.IsMobile then
-            if FadeGroup then
-                MainFrame.Parent = ScreenGui
-                FadeGroup:Destroy()
-                FadeGroup = nil
-            end
-            MainFrame.Visible = Library.Toggled
-        elseif Motion.enabled() and Library.Animations.ToggleWindow == true then
-            if not FadeGroup then
-                FadeGroup = New("CanvasGroup", {
-                    BackgroundTransparency = 1,
-                    GroupTransparency = if MainFrame.Visible then 0 else 1,
-                    Name = "MainFade",
-                    Size = UDim2.fromScale(1, 1),
-                    ZIndex = MainFrame.ZIndex,
-                    Parent = ScreenGui,
-                })
-                MainFrame.Parent = FadeGroup
-            end
-            MainFrame.Visible = true
-            local tween = Motion.create(FadeGroup, Library.WindowAnimationInfo, {
-                GroupTransparency = if Library.Toggled then 0 else 1,
-            })
-            tween.Completed:Once(function(state)
-                if
-                    state == Enum.PlaybackState.Completed
-                    and not Library.Unloaded
-                    and FadeGroup
-                    and FadeGroup.GroupTransparency == (if Library.Toggled then 0 else 1)
-                then
-                    MainFrame.Visible = Library.Toggled
-                    MainFrame.Parent = ScreenGui
-                    FadeGroup:Destroy()
-                    FadeGroup = nil
-                end
-            end)
-            tween:Play()
-        else
-            if FadeGroup then
-                MainFrame.Parent = ScreenGui
-                FadeGroup:Destroy()
-                FadeGroup = nil
-            end
-            MainFrame.Visible = Library.Toggled
+            FadeGroup:Destroy()
+            FadeGroup = nil
         end
+        if FloatingWindowScale and FloatingWindowScale.Parent then
+            FloatingWindowScale.Scale = FloatingOriginalScale
+        end
+        MainFrame.Parent = ScreenGui
+        MainFrame.Visible = Library.Toggled
 
         if WindowInfo.UnlockMouseWhileOpen then
             ModalElement.Modal = Library.Toggled
