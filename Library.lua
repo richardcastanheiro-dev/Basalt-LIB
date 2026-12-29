@@ -13691,13 +13691,13 @@ Container = New("Frame", {
         Icon = Library:GetCustomIcon(Icon)
         if ParentTab then
             TabButton = New("TextButton", {
-    BackgroundColor3 = "SelectedColor",
-    BackgroundTransparency = 1,
-    Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, 40),
-    Text = "",
-    LayoutOrder = Order,
-    Parent = Tabs,
-})
+                BackgroundColor3 = "SelectedColor",
+                BackgroundTransparency = 1,
+                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, 40),
+                Text = "",
+                LayoutOrder = Order,
+                Parent = Tabs,
+            })
             table.insert(
                 Library.Corners,
                 New("UICorner", {
@@ -13740,6 +13740,58 @@ Container = New("Frame", {
                 })
             end
 
+            TabLabel = New("TextLabel", {
+                AutomaticSize = Enum.AutomaticSize.X,
+                BackgroundTransparency = 1,
+                LayoutOrder = 2,
+                Size = UDim2.fromOffset(0, 16),
+                Text = Name,
+                TextSize = Style.Small,
+                TextTransparency = 0.5,
+                Parent = TabButton,
+            })
+        else
+            TabButton = New("TextButton", {
+                BackgroundColor3 = "SelectedColor",
+                BackgroundTransparency = 1,
+                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, not IsCompact and 48 or 40),
+                Text = "",
+                LayoutOrder = Order,
+                Parent = Tabs,
+            })
+            New("UICorner", {
+                CornerRadius = UDim.new(0, TabButtonsStyle.CornerRadius),
+                Parent = TabButton,
+            })
+
+            if TabButtonsStyle.Indicator then
+                TabIndicator = New("Frame", {
+                    AnchorPoint = Vector2.new(0, 0.5),
+                    BackgroundColor3 = "AccentColor",
+                    BackgroundTransparency = 1,
+                    Position = UDim2.new(0, 0, 0.5, 0),
+                    Size = UDim2.fromOffset(TabButtonsStyle.IndicatorWidth, TabButtonsStyle.IndicatorHeight),
+                    Parent = TabButton,
+                })
+
+                New("UICorner", {
+                    CornerRadius = UDim.new(1, 0),
+                    Parent = TabIndicator,
+                })
+            end
+
+            local ButtonHolder = New("Frame", {
+                BackgroundTransparency = 1,
+                Size = UDim2.fromScale(1, 1),
+                Parent = TabButton,
+            })
+            local ButtonPadding = New("UIPadding", {
+                PaddingBottom = UDim.new(0, IsCompact and 6 or 11),
+                PaddingLeft = UDim.new(0, IsCompact and 6 or 12),
+                PaddingRight = UDim.new(0, IsCompact and 6 or 12),
+                PaddingTop = UDim.new(0, IsCompact and 6 or 11),
+                Parent = ButtonHolder,
+            })
             local TabTextHolder = New("Frame", {
                 BackgroundTransparency = 1,
                 Position = UDim2.fromOffset(30, 0),
@@ -13805,7 +13857,6 @@ Container = New("Frame", {
                 Icon = TabIcon,
             })
         end
-
         --// Tab Container \\--
         TabContainer = New("Frame", {
             BackgroundTransparency = 1,
