@@ -12908,10 +12908,11 @@ function Library:CreateWindow(WindowInfo)
         })
 
         DividerLine = New("Frame", {
+            Name = "SidebarDivider",
             BackgroundColor3 = "OutlineColor",
-            BackgroundTransparency = 1,
-            Position = UDim2.fromOffset(InitialLeftWidth, 0),
-            Size = UDim2.new(0, 1, 1, -21),
+            BackgroundTransparency = 0.15,
+            Position = UDim2.fromOffset(InitialLeftWidth, 48),
+            Size = UDim2.new(0, 1, 1, -69),
             Parent = MainFrame,
             ZIndex = 2
         })
@@ -13297,48 +13298,54 @@ function Library:CreateWindow(WindowInfo)
         })
 
         --// Tabs \\--
+        --// Left Sidebar \\--
         Tabs = New("ScrollingFrame", {
-            AutomaticCanvasSize = Enum.AutomaticSize.X,
+            Name = "LeftSidebar",
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
             BackgroundColor3 = "SidebarColor",
+            BorderSizePixel = 0,
             CanvasSize = UDim2.fromScale(0, 0),
             Position = UDim2.fromOffset(0, 49),
-            ScrollBarImageTransparency = 1,
-            ScrollBarThickness = 0,
-            ScrollingDirection = Enum.ScrollingDirection.X,
-            Size = UDim2.new(1, 0, 0, 44),
+            ScrollBarImageColor3 = "AccentColor",
+            ScrollBarImageTransparency = 0.35,
+            ScrollBarThickness = 2,
+            ScrollingDirection = Enum.ScrollingDirection.Y,
+            Size = UDim2.new(0, InitialLeftWidth, 1, -70),
             Parent = MainFrame,
         })
         New("UIListLayout", {
-            FillDirection = Enum.FillDirection.Horizontal,
-            VerticalAlignment = Enum.VerticalAlignment.Center,
+            FillDirection = Enum.FillDirection.Vertical,
+            HorizontalAlignment = Enum.HorizontalAlignment.Center,
+            VerticalAlignment = Enum.VerticalAlignment.Top,
             Padding = UDim.new(0, TabButtonsStyle.Gap),
+            SortOrder = Enum.SortOrder.LayoutOrder,
             Parent = Tabs,
         })
         New("UIPadding", {
-            PaddingBottom = UDim.new(0, 4),
-            PaddingLeft = UDim.new(0, 8),
-            PaddingRight = UDim.new(0, 8),
-            PaddingTop = UDim.new(0, 4),
+            PaddingBottom = UDim.new(0, 8),
+            PaddingLeft = UDim.new(0, TabButtonsStyle.Padding),
+            PaddingRight = UDim.new(0, TabButtonsStyle.Padding),
+            PaddingTop = UDim.new(0, 10),
             Parent = Tabs,
         })
 
-        --// Container \\--
-Container = New("Frame", {
-    AnchorPoint = Vector2.new(0, 0),
-    BackgroundColor3 = function()
-        return Library.Scheme.BackgroundColor
-    end,
-    ClipsDescendants = true,
-    Name = "Container",
-    Position = UDim2.new(0, 0, 0, 94),
-    Size = UDim2.new(1, 0, 1, -115),
-    Parent = MainFrame,
-})
+        --// Main Content \--
+        Container = New("Frame", {
+            AnchorPoint = Vector2.new(0, 0),
+            BackgroundColor3 = function()
+                return Library.Scheme.BackgroundColor
+            end,
+            ClipsDescendants = true,
+            Name = "Container",
+            Position = UDim2.new(0, InitialLeftWidth + 1, 0, 49),
+            Size = UDim2.new(1, -InitialLeftWidth - 1, 1, -70),
+            Parent = MainFrame,
+        })
         New("UIPadding", {
             PaddingBottom = UDim.new(0, 0),
-            PaddingLeft = UDim.new(0, 6),
-            PaddingRight = UDim.new(0, 6),
-            PaddingTop = UDim.new(0, 0),
+            PaddingLeft = UDim.new(0, 8),
+            PaddingRight = UDim.new(0, 8),
+            PaddingTop = UDim.new(0, 6),
             Parent = Container,
         })
 
@@ -13672,9 +13679,21 @@ Container = New("Frame", {
     end
 
     function Window:SetSidebarWidth(Width)
-        -- Compatibility shim: tabs are horizontal in this build, so sidebar width is no longer used.
-        Width = math.max(48, tonumber(Width) or 48)
-        LastExpandedWidth = Width
+        Width = math.clamp(tonumber(Width) or InitialLeftWidth, WindowInfo.SidebarCompactWidth, math.max(WindowInfo.MinSidebarWidth, MainFrame.AbsoluteSize.X * 0.55))
+        if Width > WindowInfo.SidebarCompactWidth then
+            LastExpandedWidth = Width
+        end
+        InitialLeftWidth = Width
+        Tabs.Size = UDim2.new(0, Width, 1, -70)
+        Container.Position = UDim2.new(0, Width + 1, 0, 49)
+        Container.Size = UDim2.new(1, -Width - 1, 1, -70)
+        DividerLine.Position = UDim2.fromOffset(Width, 48)
+        ApplyCompact()
+        for _, Tab in Library.Tabs do
+            if not Tab.IsKeyTab then
+                Tab:Resize(true)
+            end
+        end
         return Width
     end
 
@@ -13804,7 +13823,7 @@ Container = New("Frame", {
             TabButton = New("TextButton", {
                 BackgroundColor3 = "SelectedColor",
                 BackgroundTransparency = 1,
-                Size = UDim2.fromOffset(132, 36),
+                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, 40),
                 Text = "",
                 LayoutOrder = Order,
                 Parent = Tabs,
