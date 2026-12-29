@@ -2912,8 +2912,8 @@ function Library:PlayTabAnimation(Tab, Showing: boolean, OnComplete: (() -> ())?
 
     if Showing then
         local TransitionInfo = Library.TabTransitionInfo
-            or TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-        local Offset = math.max(1, Library.TabSwipeOffset or math.min(Style.Travel, 18))
+            or TweenInfo.new(0.13, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+        local Offset = math.max(1, Library.TabSwipeOffset or math.min(Style.Travel, 8))
         local SwipeFrom = string.lower(Library.TabSwipeFrom or "bottom")
         local StartPosition
         local StartingPositions = {
@@ -13543,6 +13543,9 @@ Container = New("Frame", {
             Button.Padding.PaddingRight = UDim.new(0, IsCompact and 6 or 12)
             Button.Padding.PaddingTop = UDim.new(0, IsCompact and 6 or 11)
             Button.Icon.SizeConstraint = IsCompact and Enum.SizeConstraint.RelativeXY or Enum.SizeConstraint.RelativeYY
+            Button.Icon.AnchorPoint = IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
+            Button.Icon.Position = IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 8, 0.5, 0)
+            Button.Icon.Size = UDim2.fromOffset(18, 18)
         end
     end
 
@@ -13640,8 +13643,8 @@ Container = New("Frame", {
         else
             Name = select(1, ...)
             Icon = select(2, ...)
-            Description = select(3, ...)
-            Subtitle = Description
+            Subtitle = select(3, ...)
+            Description = nil
             Order = select(4, ...)
         end
 
@@ -13800,10 +13803,12 @@ Container = New("Frame", {
 
             if Icon then
                 TabIcon = Library:CreateIcon(Icon, {
+                    AnchorPoint = IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5),
                     ImageColor3 = Icon.Custom and "WhiteColor" or "AccentColor",
                     ImageTransparency = 0.5,
-                    Size = UDim2.fromScale(1, 1),
-                    SizeConstraint = IsCompact and Enum.SizeConstraint.RelativeXY or Enum.SizeConstraint.RelativeYY,
+                    Position = IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 8, 0.5, 0),
+                    Size = UDim2.fromOffset(18, 18),
+                    SizeConstraint = Enum.SizeConstraint.RelativeYY,
                     Parent = ButtonHolder,
                 })
             end
@@ -15474,10 +15479,12 @@ Container = New("Frame", {
 
             if Icon then
                 TabIcon = Library:CreateIcon(Icon, {
+                    AnchorPoint = IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5),
                     ImageColor3 = Icon.Custom and "WhiteColor" or "AccentColor",
                     ImageTransparency = 0.5,
-                    Size = UDim2.fromScale(1, 1),
-                    SizeConstraint = IsCompact and Enum.SizeConstraint.RelativeXY or Enum.SizeConstraint.RelativeYY,
+                    Position = IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 8, 0.5, 0),
+                    Size = UDim2.fromOffset(18, 18),
+                    SizeConstraint = Enum.SizeConstraint.RelativeYY,
                     Parent = ButtonHolder,
                 })
             end
@@ -15867,10 +15874,12 @@ Container = New("Frame", {
 
             if Icon then
                 TabIcon = Library:CreateIcon(Icon, {
+                    AnchorPoint = IsCompact and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5),
                     ImageColor3 = Icon.Custom and "WhiteColor" or "AccentColor",
                     ImageTransparency = 0.5,
-                    Size = UDim2.fromScale(1, 1),
-                    SizeConstraint = IsCompact and Enum.SizeConstraint.RelativeXY or Enum.SizeConstraint.RelativeYY,
+                    Position = IsCompact and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 8, 0.5, 0),
+                    Size = UDim2.fromOffset(18, 18),
+                    SizeConstraint = Enum.SizeConstraint.RelativeYY,
                     Parent = ButtonHolder,
                 })
             end
