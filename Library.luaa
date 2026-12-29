@@ -12985,9 +12985,15 @@ function Library:CreateWindow(WindowInfo)
         })
         New("UIListLayout", {
             FillDirection = Enum.FillDirection.Horizontal,
-            HorizontalAlignment = Enum.HorizontalAlignment.Center,
+            HorizontalAlignment = Enum.HorizontalAlignment.Left,
             VerticalAlignment = Enum.VerticalAlignment.Center,
-            Padding = UDim.new(0, 2),
+            Padding = UDim.new(0, 6),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Parent = TitleHolder,
+        })
+        New("UIPadding", {
+            PaddingLeft = UDim.new(0, 10),
+            PaddingRight = UDim.new(0, 4),
             Parent = TitleHolder,
         })
 
@@ -17962,8 +17968,10 @@ local function InstallBasaltExtras(Window)
         Busy = true
         -- Mantem a ScreenGui acima do jogo durante toda a animacao de abrir/fechar.
         pcall(function()
+            -- Mantém a janela na camada superior durante todo o recolhimento.
             ScreenGui.DisplayOrder = math.max(ScreenGui.DisplayOrder, 10000)
             ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+            MainFrame.Parent = ScreenGui
             MainFrame.Visible = true
         end)
         local geometry = captureWindowGeometry()
