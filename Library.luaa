@@ -13060,28 +13060,33 @@ function Library:CreateWindow(WindowInfo)
         WindowTitle = New("TextLabel", {
             Name = "HubTitle",
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, -34, 1, 0),
+            Position = UDim2.fromOffset(10, 0),
+            Size = UDim2.new(0, math.max(0, InitialLeftWidth - 18), 1, 0),
             Text = (type(WindowInfo.Title) == "string" and WindowInfo.Title ~= "") and WindowInfo.Title or "VORTEX",
             TextColor3 = "FontColor",
             TextSize = 18,
+            TextScaled = false,
+            TextWrapped = false,
             TextTruncate = Enum.TextTruncate.AtEnd,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = Enum.TextYAlignment.Center,
-            ZIndex = 20,
-            Parent = TitleHolder,
+            ZIndex = 50,
+            Parent = TopBar,
         })
 
+        -- O título fica diretamente no TopBar, fora do UIListLayout do ícone.
+        -- Assim a largura não colapsa para zero durante a inicialização.
         RefreshWindowTitleSize = function()
             local IconWidth = 0
             if WindowIcon and WindowIcon.Visible then
                 IconWidth = WindowIcon.Size.X.Offset + 6
             end
 
-            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
-            local NaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
-            WindowTitle.Size = if subtitleLabel
-                then UDim2.fromOffset(MaxWidth, Style.Grid * 9)
-                else UDim2.new(0, math.min(NaturalWidth, MaxWidth), 1, 0)
+            local Left = 10 + IconWidth
+            local AvailableWidth = math.max(0, InitialLeftWidth - Left - 8)
+            WindowTitle.Position = UDim2.fromOffset(Left, 0)
+            WindowTitle.Size = UDim2.new(0, AvailableWidth, 1, 0)
+            WindowTitle.TextTransparency = 0
         end
         RefreshWindowTitleSize()
         if WindowIcon then
