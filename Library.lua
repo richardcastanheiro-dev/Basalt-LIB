@@ -181,9 +181,9 @@ local Style = {
     DialogTitle = 18,
     WindowTitle = 20,
     Body = Enum.Font.BuilderSans,
-    Fast = 0.14,
-    Normal = 0.20,
-    Slow = 0.26,
+    Fast = 0.12,
+    Normal = 0.16,
+    Slow = 0.21,
     Palette = {
         BackgroundColor = Color3.fromHex("0B1724"),
         SidebarColor = Color3.fromHex("0D2032"),
@@ -270,7 +270,7 @@ local Library = {
     TabSwipeOffset = Style.Travel,
     TabSwipeFrom = "bottom",
 
-    WindowAnimationInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+    WindowAnimationInfo = TweenInfo.new(0.20, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
     DropdownTransitionInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     KeyPickerTransitionInfo = TweenInfo.new(Style.Normal, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
     ColorPickerTransitionInfo = TweenInfo.new(Style.Slow, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -8788,9 +8788,22 @@ do
             BackgroundColor3 = "AccentColor",
             AnchorPoint = Vector2.new(0, 1),
             Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(0.5, 0, 0, Style.Stroke * 2),
+            Size = UDim2.new(0.5, 0, 0, 4),
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
+        })
+
+        local Knob = New("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            BackgroundColor3 = "FontColor",
+            Position = UDim2.new(0.5, 0, 0.5, 0),
+            Size = UDim2.fromOffset(10, 10),
+            ZIndex = Bar.ZIndex + 2,
+            Parent = Bar,
+        })
+        New("UICorner", {
+            CornerRadius = UDim.new(1, 0),
+            Parent = Knob,
         })
 
         table.insert(
@@ -8862,7 +8875,8 @@ do
 
             local Range = Slider.Max - Slider.Min
             local X = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-            local goal = UDim2.new(X, 0, 0, Style.Stroke * 2)
+            local goal = UDim2.new(X, 0, 0, 4)
+            Knob.Position = UDim2.new(X, 0, 0.5, 0)
             if fillTween then
                 StopTween(fillTween, true)
                 fillTween = nil
@@ -9055,14 +9069,16 @@ do
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
                 local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
                 local current = Fill.Size.X.Scale
-                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, Style.Stroke * 2)
+                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, 4)
+                Knob.Position = UDim2.new(current + (x - current) * alpha, 0, 0.5, 0)
                 dt = RunService.RenderStepped:Wait()
             end
             draggingFill = false
             if not Slider.Destroyed and not Library.Unloaded then
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, Style.Stroke * 2) })
+                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, 4) })
+                Knob.Position = UDim2.new(x, 0, 0.5, 0)
                 fillTween:Play()
             end
 
@@ -12928,9 +12944,20 @@ function Library:CreateWindow(WindowInfo)
             Size = UDim2.fromOffset(0, 0),
             Text = WindowInfo.Title,
             TextSize = Style.WindowTitle,
-            TextTruncate = Enum.TextTruncate.AtEnd,
+            TextTruncate = Enum.TextTruncate.None,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = WindowInfo.Subtitle ~= "" and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center,
+            Parent = TitleHolder,
+        })
+
+        local LibraryNameLabel = New("TextLabel", {
+            AutomaticSize = Enum.AutomaticSize.XY,
+            BackgroundTransparency = 1,
+            FontFace = "Mono",
+            Text = "BASALT",
+            TextColor3 = "SecondaryColor",
+            TextSize = Style.Small,
+            TextXAlignment = Enum.TextXAlignment.Left,
             Parent = TitleHolder,
         })
 
@@ -12954,7 +12981,7 @@ function Library:CreateWindow(WindowInfo)
                 IconWidth = WindowIcon.Size.X.Offset + 6
             end
 
-            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
+            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 58)
             local NaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
             WindowTitle.Size = if subtitleLabel
                 then UDim2.fromOffset(MaxWidth, Style.Grid * 9)
