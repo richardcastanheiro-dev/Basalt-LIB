@@ -845,40 +845,38 @@ function Motion.create(target, info, goal)
     return tween
 end
 
--- Countdown indicators use TweenService instead of one Heartbeat connection per notification.
+-- Countdown indicators represent elapsed time, independent of transition duration.
 function Motion.timer(bar, duration, reverse)
-    if not Motion.enabled() or duration <= 0 or not bar.Parent then
+    if not Motion.enabled() or duration <= 0 then
         return
     end
-
-    local currentSize = bar.Size
-    local targetScale = if reverse then 0 else 1
-    local startScale = if reverse then currentSize.X.Scale else 0
-    bar.Size = UDim2.new(startScale, currentSize.X.Offset, currentSize.Y.Scale, currentSize.Y.Offset)
-
-    local timer = TweenService:Create(
-        bar,
-        TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
-        { Size = UDim2.new(targetScale, currentSize.X.Offset, currentSize.Y.Scale, currentSize.Y.Offset) }
-    )
-
-    Motion.timers[timer] = true
-    local cleaned = false
-    local function cleanup()
-        if cleaned then return end
-        cleaned = true
-        Motion.timers[timer] = nil
-        timer:Destroy()
-    end
-
-    timer.Completed:Once(cleanup)
-    bar.Destroying:Once(function()
-        if timer.PlaybackState == Enum.PlaybackState.Playing then
-            timer:Cancel()
+    local elapsed = 0
+    local connection
+    local finished = false
+    local function finish()
+        if finished then
+            return
         end
-        cleanup()
+        finished = true
+        if connection then
+            connection:Disconnect()
+            Motion.timers[connection] = nil
+        end
+    end
+    connection = RunService.Heartbeat:Connect(function(dt)
+        if not Motion.enabled() or not bar.Parent then
+            finish()
+            return
+        end
+        elapsed += dt
+        local t = math.min(elapsed / duration, 1)
+        bar.Size = UDim2.new(if reverse then 1 - t else t, 0, bar.Size.Y.Scale, bar.Size.Y.Offset)
+        if t >= 1 then
+            finish()
+        end
     end)
-    timer:Play()
+    Motion.timers[connection] = true
+    bar.Destroying:Once(finish)
 end
 
 local function Trim(Text: string)
@@ -8790,7 +8788,7 @@ do
             BackgroundColor3 = "AccentColor",
             AnchorPoint = Vector2.new(0, 1),
             Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(0.5, 0, 0, 4),
+            Size = UDim2.new(0.5, 0, 0, Style.Stroke * 2),
             ZIndex = Bar.ZIndex + 1,
             Parent = Bar,
         })
@@ -8864,7 +8862,7 @@ do
 
             local Range = Slider.Max - Slider.Min
             local X = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-            local goal = UDim2.new(X, 0, 0, 4)
+            local goal = UDim2.new(X, 0, 0, Style.Stroke * 2)
             if fillTween then
                 StopTween(fillTween, true)
                 fillTween = nil
@@ -9040,6 +9038,7 @@ do
                 StopTween(fillTween, true)
                 fillTween = nil
             end
+            local dt = 0
             while IsDragInput(Input) and not Slider.Destroyed do
                 local Location = if Input.UserInputType == Enum.UserInputType.Touch then Input.Position.X else UserInputService:GetMouseLocation().X
                 local Scale = math.clamp((Location - Bar.AbsolutePosition.X) / math.max(1, Bar.AbsoluteSize.X), 0, 1)
@@ -9054,14 +9053,16 @@ do
                 end
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                Fill.Size = UDim2.new(x, 0, 0, 4)
-                RunService.RenderStepped:Wait()
+                local alpha = if Motion.enabled() then 1 - math.exp(-42 * dt) else 1
+                local current = Fill.Size.X.Scale
+                Fill.Size = UDim2.new(current + (x - current) * alpha, 0, 0, Style.Stroke * 2)
+                dt = RunService.RenderStepped:Wait()
             end
             draggingFill = false
             if not Slider.Destroyed and not Library.Unloaded then
                 local Range = Slider.Max - Slider.Min
                 local x = if Range > 0 then math.clamp((Slider.Value - Slider.Min) / Range, 0, 1) else 0
-                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, 4) })
+                fillTween = Motion.create(Fill, Library.TweenInfo, { Size = UDim2.new(x, 0, 0, Style.Stroke * 2) })
                 fillTween:Play()
             end
 
@@ -12522,7 +12523,6 @@ function Library:CreateWindow(WindowInfo)
     local MainFrame
     local DividerLine
     local TitleHolder
-    local FloatingHubName
     local WindowTitle
     local subtitleLabel
     local WindowIcon
@@ -12923,23 +12923,12 @@ function Library:CreateWindow(WindowInfo)
             })
         end
 
-        local LibraryNameLabel = New("TextLabel", {
-            BackgroundTransparency = 1,
-            Size = UDim2.fromOffset(46, 1),
-            Text = "BASALT",
-            TextSize = Style.Small,
-            Font = Enum.Font.GothamBold,
-            TextColor3 = "AccentColor",
-            TextXAlignment = Enum.TextXAlignment.Left,
-            Parent = TitleHolder,
-        })
-
         WindowTitle = New("TextLabel", {
             BackgroundTransparency = 1,
             Size = UDim2.fromOffset(0, 0),
             Text = WindowInfo.Title,
             TextSize = Style.WindowTitle,
-            TextTruncate = Enum.TextTruncate.None,
+            TextTruncate = Enum.TextTruncate.AtEnd,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = WindowInfo.Subtitle ~= "" and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center,
             Parent = TitleHolder,
@@ -12965,7 +12954,6 @@ function Library:CreateWindow(WindowInfo)
                 IconWidth = WindowIcon.Size.X.Offset + 6
             end
 
-            IconWidth += LibraryNameLabel.AbsoluteSize.X + 6
             local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
             local NaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
             WindowTitle.Size = if subtitleLabel
@@ -13293,9 +13281,6 @@ Container = New("Frame", {
     function Window:ChangeTitle(title)
         assert(typeof(title) == "string", "Expected string for title got: " .. typeof(title))
 
-        if FloatingHubName then
-            FloatingHubName.Text = "BASALT  |  " .. title
-        end
         WindowTitle.Text = title
         WindowInfo.Title = title
         RefreshWindowTitleSize()
@@ -16505,9 +16490,8 @@ Container = New("Frame", {
     local FloatingWindowPosition = MainFrame.Position
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
-    local FloatingShrinkScale = 0.94
-    local FloatingOpenAnimationInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-    local FloatingCloseAnimationInfo = TweenInfo.new(0.10, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+    local FloatingShrinkScale = 0.025
+    local FloatingAnimationInfo = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
     local function GetFloatingButtonPosition()
         local ButtonCenter = FloatingToggleButton.AbsolutePosition + (FloatingToggleButton.AbsoluteSize / 2)
@@ -16555,23 +16539,33 @@ Container = New("Frame", {
                 FloatingWindowScale.Scale = FloatingShrinkScale
                 MainFrame.Visible = true
 
-                MainFrame.Position = FloatingWindowPosition
-                local OpenScaleTween = Motion.create(FloatingWindowScale, FloatingOpenAnimationInfo, {
+                local OpenTween = Motion.create(MainFrame, FloatingAnimationInfo, {
+                    Position = FloatingWindowPosition,
+                })
+                local OpenScaleTween = Motion.create(FloatingWindowScale, FloatingAnimationInfo, {
                     Scale = FloatingOriginalScale,
                 })
+                OpenTween:Play()
                 OpenScaleTween:Play()
             else
-                local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingCloseAnimationInfo, {
+                local OriginalSize = MainFrame.Size
+                local OriginalPosition = MainFrame.Position
+                local TargetPosition = GetFloatingButtonPosition()
+                local CloseTween = Motion.create(MainFrame, FloatingAnimationInfo, {
+                    Position = TargetPosition,
+                })
+                local CloseScaleTween = Motion.create(FloatingWindowScale, FloatingAnimationInfo, {
                     Scale = FloatingShrinkScale,
                 })
-                CloseScaleTween.Completed:Once(function(State)
+                CloseTween.Completed:Once(function(State)
                     if State == Enum.PlaybackState.Completed and not Library.Unloaded and not Library.Toggled then
                         MainFrame.Visible = false
-                        MainFrame.Size = FloatingWindowSize or MainFrame.Size
-                        MainFrame.Position = FloatingWindowPosition or MainFrame.Position
+                        MainFrame.Size = FloatingWindowSize or OriginalSize
+                        MainFrame.Position = FloatingWindowPosition or OriginalPosition
                         FloatingWindowScale.Scale = FloatingOriginalScale
                     end
                 end)
+                CloseTween:Play()
                 CloseScaleTween:Play()
             end
         elseif Motion.enabled() and Library.Animations.ToggleWindow == true then
@@ -16646,6 +16640,16 @@ Container = New("Frame", {
 
     --// Floating Window Toggle \\--
     local FloatingIconAsset = "rbxassetid://115015562457461"
+    pcall(function()
+        local AssetLoader = getcustomasset or getsynasset
+        if type(writefile) == "function" and type(AssetLoader) == "function" then
+            local IconFile = "VortexFloatingIcon.png"
+            if type(isfile) ~= "function" or not isfile(IconFile) then
+                writefile(IconFile, game:HttpGet("https://raw.githubusercontent.com/richardcastanheiro-dev/Basalt-LIB/main/image.png"))
+            end
+            FloatingIconAsset = AssetLoader(IconFile)
+        end
+    end)
 
     FloatingToggleButton = New("ImageButton", {
         Name = "VortexFloatingToggle",
@@ -16671,16 +16675,16 @@ Container = New("Frame", {
         ZIndex = 1001,
         Parent = FloatingToggleButton,
     })
-    FloatingHubName = New("TextLabel", {
+    local FloatingHubName = New("TextLabel", {
         Name = "FloatingHubName",
         AnchorPoint = Vector2.new(1, 0.5),
         BackgroundColor3 = Library.Scheme.MainColor,
         BackgroundTransparency = 0.12,
         BorderSizePixel = 0,
         Position = UDim2.new(0, -10, 0.5, 0),
-        Size = UDim2.fromOffset(190, 34),
+        Size = UDim2.fromOffset(160, 34),
         Font = Enum.Font.GothamBold,
-        Text = "BASALT  |  " .. tostring(WindowInfo.Title or "VORTEX"),
+        Text = tostring(WindowInfo.Title or "VORTEX"),
         TextColor3 = Library.Scheme.FontColor,
         TextSize = 14,
         TextXAlignment = Enum.TextXAlignment.Right,
@@ -16696,10 +16700,6 @@ Container = New("Frame", {
     New("UICorner", {
         CornerRadius = UDim.new(0, 8),
         Parent = FloatingHubName,
-    })
-    local FloatingButtonScale = New("UIScale", {
-        Scale = 1,
-        Parent = FloatingToggleButton,
     })
     local FloatingDragging = false
     local FloatingDragInput = nil
@@ -16757,15 +16757,6 @@ Container = New("Frame", {
             )
         end
     end))
-
-    FloatingToggleButton.MouseEnter:Connect(function()
-        if not FloatingDragging then
-            Motion.create(FloatingButtonScale, Library.TweenInfo, { Scale = 1.04 }):Play()
-        end
-    end)
-    FloatingToggleButton.MouseLeave:Connect(function()
-        Motion.create(FloatingButtonScale, Library.TweenInfo, { Scale = 1 }):Play()
-    end)
 
     FloatingToggleButton.MouseButton1Click:Connect(function()
         if FloatingMoved then
@@ -17695,8 +17686,7 @@ Library:GiveSignal(Teams.ChildRemoved:Connect(OnTeamChange))
 function Library:Unload()
     Library.Unloaded = true
     for timer in Motion.timers do
-        timer:Cancel()
-        timer:Destroy()
+        timer:Disconnect()
     end
     table.clear(Motion.timers)
     for view in table.clone(Motion.views) do
