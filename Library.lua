@@ -13525,11 +13525,19 @@ Container = New("Frame", {
         end
 
         for _, Button in Library.TabButtons do
+            if Button.Label then
+                Button.Label.Visible = not IsCompact
+            end
+            if Button.Subtitle then
+                Button.Subtitle.Visible = not IsCompact
+            end
+            if Button.Button then
+                Button.Button.Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, (Button.Subtitle and not IsCompact) and 44 or 36)
+            end
             if not Button.Icon then
                 continue
             end
 
-            Button.Label.Visible = not IsCompact
             Button.Padding.PaddingBottom = UDim.new(0, IsCompact and 6 or 11)
             Button.Padding.PaddingLeft = UDim.new(0, IsCompact and 6 or 12)
             Button.Padding.PaddingRight = UDim.new(0, IsCompact and 6 or 12)
@@ -13615,6 +13623,7 @@ Container = New("Frame", {
         local Name = nil
         local Icon = nil
         local Description = nil
+        local Subtitle = nil
         local Tooltip = nil
         local Order = nil
         local HasSubTabs = false
@@ -13624,6 +13633,7 @@ Container = New("Frame", {
             Name = Info.Name or "Tab"
             Icon = Info.Icon
             Description = Info.Description
+            Subtitle = Info.Subtitle or Description
             Tooltip = Info.Tooltip
             Order = Info.Order
             HasSubTabs = Info.SubTabs == true and ParentTab == nil
@@ -13631,6 +13641,7 @@ Container = New("Frame", {
             Name = select(1, ...)
             Icon = select(2, ...)
             Description = select(3, ...)
+            Subtitle = Description
             Order = select(4, ...)
         end
 
@@ -13644,6 +13655,7 @@ Container = New("Frame", {
         local TabIndicator
         local TabStroke
         local TabLabel
+        local TabSubtitle
         local TabIcon
 
         local TabContainer
@@ -13719,7 +13731,7 @@ Container = New("Frame", {
             TabButton = New("TextButton", {
                 BackgroundColor3 = "SelectedColor",
                 BackgroundTransparency = 1,
-                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, 36),
+                Size = UDim2.new(1, -(TabButtonsStyle.Padding * 2), 0, (Subtitle and Subtitle ~= "" and not IsCompact) and 44 or 36),
                 Text = "",
                 LayoutOrder = Order,
                 Parent = Tabs,
@@ -13780,7 +13792,9 @@ Container = New("Frame", {
             end
 
             table.insert(Library.TabButtons, {
+                Button = TabButton,
                 Label = TabLabel,
+                Subtitle = TabSubtitle,
                 Padding = ButtonPadding,
                 Icon = TabIcon,
             })
@@ -13906,6 +13920,7 @@ Container = New("Frame", {
         local Tab = {
             Name = Name,
             Description = Description,
+            Subtitle = Subtitle,
 
             Tooltip = Tooltip,
             TooltipTable = nil,
@@ -15092,6 +15107,8 @@ Container = New("Frame", {
                 end
 
                 local ParentActive = Library.ActiveTab == ParentTab
+                local WindowSizeBeforeSubTabChange = MainFrame.Size
+                local WindowPositionBeforeSubTabChange = MainFrame.Position
                 if ParentTab.ActiveSubTab then
                     ParentTab.ActiveSubTab:Hide()
                 end
@@ -15105,6 +15122,14 @@ Container = New("Frame", {
                     Library:PlayTabAnimation(Tab, true, nil, ParentTab.PreviousSubTab)
                     Tab:RefreshSides()
                     ParentTab:UpdateTabInfo()
+                    MainFrame.Size = WindowSizeBeforeSubTabChange
+                    MainFrame.Position = WindowPositionBeforeSubTabChange
+                    task.defer(function()
+                        if not Library.Unloaded and MainFrame and MainFrame.Parent then
+                            MainFrame.Size = WindowSizeBeforeSubTabChange
+                            MainFrame.Position = WindowPositionBeforeSubTabChange
+                        end
+                    end)
 
                     if Library.Searching then
                         Library:UpdateSearch(Library.SearchText)
