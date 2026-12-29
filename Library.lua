@@ -16507,8 +16507,9 @@ Container = New("Frame", {
     local FloatingWindowPosition = MainFrame.Position
     local FloatingWindowScale = MainFrame:FindFirstChildOfClass("UIScale")
     local FloatingOriginalScale = FloatingWindowScale and FloatingWindowScale.Scale or 1
-    local FloatingShrinkScale = 0.025
-    local FloatingAnimationInfo = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local FloatingShrinkScale = 0.08
+    local FloatingTransitionId = 0
+    local FloatingAnimationInfo = TweenInfo.new(Library.IsMobile and 0.10 or 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
     local function GetFloatingButtonPosition()
         local ButtonCenter = FloatingToggleButton.AbsolutePosition + (FloatingToggleButton.AbsoluteSize / 2)
@@ -16541,7 +16542,9 @@ Container = New("Frame", {
             Library.Toggled = not Library.Toggled
         end
 
-        local UseFloatingToggleAnimation = FloatingToggleButton ~= nil
+        FloatingTransitionId += 1
+        local ThisTransition = FloatingTransitionId
+        local UseFloatingToggleAnimation = FloatingToggleButton ~= nil and not Library.IsMobile
         FloatingToggleRequested = false
         FloatingCloseRequested = false
 
@@ -16549,9 +16552,11 @@ Container = New("Frame", {
             MainFrame.Parent = ScreenGui
 
             if Library.Toggled then
-                FloatingWindowSize = MainFrame.Size
-                FloatingWindowPosition = MainFrame.Position
-                FloatingOriginalScale = FloatingWindowScale.Scale
+                if FloatingWindowScale.Scale >= FloatingOriginalScale * 0.9 then
+                    FloatingWindowPosition = MainFrame.Position
+                    FloatingWindowSize = MainFrame.Size
+                end
+
                 MainFrame.Position = GetFloatingButtonPosition()
                 FloatingWindowScale.Scale = FloatingShrinkScale
                 MainFrame.Visible = true
@@ -16565,8 +16570,6 @@ Container = New("Frame", {
                 OpenTween:Play()
                 OpenScaleTween:Play()
             else
-                local OriginalSize = MainFrame.Size
-                local OriginalPosition = MainFrame.Position
                 local TargetPosition = GetFloatingButtonPosition()
                 local CloseTween = Motion.create(MainFrame, FloatingAnimationInfo, {
                     Position = TargetPosition,
@@ -16575,16 +16578,27 @@ Container = New("Frame", {
                     Scale = FloatingShrinkScale,
                 })
                 CloseTween.Completed:Once(function(State)
-                    if State == Enum.PlaybackState.Completed and not Library.Unloaded and not Library.Toggled then
+                    if State == Enum.PlaybackState.Completed
+                        and ThisTransition == FloatingTransitionId
+                        and not Library.Unloaded
+                        and not Library.Toggled
+                    then
                         MainFrame.Visible = false
-                        MainFrame.Size = FloatingWindowSize or OriginalSize
-                        MainFrame.Position = FloatingWindowPosition or OriginalPosition
+                        MainFrame.Size = FloatingWindowSize
+                        MainFrame.Position = FloatingWindowPosition
                         FloatingWindowScale.Scale = FloatingOriginalScale
                     end
                 end)
                 CloseTween:Play()
                 CloseScaleTween:Play()
             end
+        elseif Library.IsMobile then
+            if FadeGroup then
+                MainFrame.Parent = ScreenGui
+                FadeGroup:Destroy()
+                FadeGroup = nil
+            end
+            MainFrame.Visible = Library.Toggled
         elseif Motion.enabled() and Library.Animations.ToggleWindow == true then
             if not FadeGroup then
                 FadeGroup = New("CanvasGroup", {
