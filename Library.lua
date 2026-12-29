@@ -13771,15 +13771,32 @@ Container = New("Frame", {
             })
             TabLabel = New("TextLabel", {
                 BackgroundTransparency = 1,
-                Position = UDim2.fromOffset(30, 0),
-                Size = UDim2.new(1, -30, 1, 0),
+                Position = UDim2.fromOffset(30, (Subtitle and Subtitle ~= "") and 3 or 0),
+                Size = UDim2.new(1, -30, 0, (Subtitle and Subtitle ~= "") and 18 or 36),
                 Text = Name,
                 TextSize = Style.Heading,
                 TextTransparency = 0.5,
                 TextXAlignment = Enum.TextXAlignment.Left,
+                TextYAlignment = Enum.TextYAlignment.Center,
                 Visible = not IsCompact,
                 Parent = ButtonHolder,
             })
+            if Subtitle and tostring(Subtitle) ~= "" then
+                TabSubtitle = New("TextLabel", {
+                    BackgroundTransparency = 1,
+                    Position = UDim2.fromOffset(30, 21),
+                    Size = UDim2.new(1, -30, 0, 13),
+                    Text = tostring(Subtitle),
+                    TextColor3 = "SecondaryColor",
+                    TextSize = Style.Small,
+                    TextTransparency = 0.25,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    TextYAlignment = Enum.TextYAlignment.Center,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    Visible = not IsCompact,
+                    Parent = ButtonHolder,
+                })
+            end
 
             if Icon then
                 TabIcon = Library:CreateIcon(Icon, {
