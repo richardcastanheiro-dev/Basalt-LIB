@@ -4177,8 +4177,8 @@ function Library:AddContextMenu(
         -- Mantém o menu dentro da tela; se não couber abaixo do controle,
         -- abre acima dele em vez de cortar as opções.
         local Viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
-        local MenuWidth = TargetSize.X.Offset
-        local MenuHeight = TargetSize.Y.Offset
+        local MenuWidth = TargetSize.X.Scale * Viewport.X + TargetSize.X.Offset
+        local MenuHeight = TargetSize.Y.Scale * Viewport.Y + TargetSize.Y.Offset
         local MenuX = Holder.AbsolutePosition.X
         local MenuY = Holder.AbsolutePosition.Y + Holder.AbsoluteSize.Y + 2
         if MenuY + MenuHeight > Viewport.Y - 8 then
@@ -4188,6 +4188,11 @@ function Library:AddContextMenu(
         MenuY = math.clamp(MenuY, 8, math.max(8, Viewport.Y - MenuHeight - 8))
         Menu.Position = UDim2.fromOffset(math.floor(MenuX), math.floor(MenuY))
         Menu.ZIndex = NestedParent and NestedParent.Menu.ZIndex + 1 or 2000
+        for _, Descendant in ipairs(Menu:GetDescendants()) do
+            if Descendant:IsA("GuiObject") then
+                Descendant.ZIndex = math.max(Descendant.ZIndex, Menu.ZIndex + 1)
+            end
+        end
 
         if typeof(ActiveCallback) == "function" then
             Library:SafeCallback(ActiveCallback, true)
