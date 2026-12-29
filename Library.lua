@@ -12964,25 +12964,12 @@ function Library:CreateWindow(WindowInfo)
             Size = UDim2.fromOffset(0, 0),
             Text = WindowInfo.Title,
             TextSize = Style.WindowTitle,
-            TextTruncate = Enum.TextTruncate.None,
+            TextTruncate = Enum.TextTruncate.AtEnd,
+            TextWrapped = false,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = Enum.TextYAlignment.Center,
             Parent = TitleHolder,
         })
-
-        if WindowInfo.Subtitle ~= "" then
-            subtitleLabel = New("TextLabel", {
-                BackgroundTransparency = 1,
-                Size = UDim2.fromOffset(0, 0),
-                Text = WindowInfo.Subtitle,
-                TextSize = Style.Small,
-                TextColor3 = "SecondaryColor",
-                TextXAlignment = Enum.TextXAlignment.Left,
-                TextYAlignment = Enum.TextYAlignment.Center,
-                TextTruncate = Enum.TextTruncate.AtEnd,
-                Parent = TitleHolder,
-            })
-        end
 
         RefreshWindowTitleSize = function()
             local IconWidth = 0
@@ -12991,15 +12978,21 @@ function Library:CreateWindow(WindowInfo)
             end
 
             local AvailableWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 12)
-            local TitleNaturalWidth = Library:GetTextBounds(WindowTitle.Text, Library.Scheme.Font, WindowTitle.TextSize)
-            local SubtitleNaturalWidth = subtitleLabel and Library:GetTextBounds(subtitleLabel.Text, Library.Scheme.Font, subtitleLabel.TextSize) or 0
-            local InlineGap = subtitleLabel and 6 or 0
-            local TitleWidth = math.min(TitleNaturalWidth, math.max(0, AvailableWidth - math.min(SubtitleNaturalWidth, AvailableWidth * 0.45) - InlineGap))
-            WindowTitle.Size = UDim2.new(0, TitleWidth, 1, 0)
+            local TitleNaturalWidth = Library:GetTextBounds(WindowInfo.Title, Library.Scheme.Font, Style.WindowTitle)
+            local SubtitleNaturalWidth = WindowInfo.Subtitle ~= "" and Library:GetTextBounds(WindowInfo.Subtitle, Library.Scheme.Font, Style.Small) or 0
+            local InlineGap = WindowInfo.Subtitle ~= "" and 6 or 0
+            local SubtitleWidth = math.min(SubtitleNaturalWidth, AvailableWidth * 0.45)
+            local TitleWidth = math.min(TitleNaturalWidth, math.max(0, AvailableWidth - SubtitleWidth - InlineGap))
+            local CombinedText = WindowInfo.Title
 
-            if subtitleLabel then
-                subtitleLabel.Size = UDim2.new(0, math.max(0, math.min(SubtitleNaturalWidth, AvailableWidth - TitleWidth - InlineGap)), 1, 0)
+            if WindowInfo.Subtitle ~= "" then
+                local Secondary = Library.Scheme.SecondaryColor
+                local Hex = Secondary and Secondary:ToHex() or "999999"
+                CombinedText ..= string.format('<font size="%d" color="#%s">  %s</font>', Style.Small, Hex, WindowInfo.Subtitle)
             end
+
+            WindowTitle.Text = CombinedText
+            WindowTitle.Size = UDim2.new(0, math.min(AvailableWidth, TitleWidth + SubtitleWidth + InlineGap), 1, 0)
         end
         RefreshWindowTitleSize()
 
@@ -13322,7 +13315,6 @@ Container = New("Frame", {
     function Window:ChangeTitle(title)
         assert(typeof(title) == "string", "Expected string for title got: " .. typeof(title))
 
-        WindowTitle.Text = title
         WindowInfo.Title = title
         RefreshWindowTitleSize()
     end
